@@ -1,0 +1,312 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'coulibalydjouma199@gmail.com';
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'favoriteClubIds',
+          'favoriteCompetitionIds',
+          'notificationsEnabled',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'favoriteClubIds',
+          'favoriteCompetitionIds',
+          'notificationsEnabled',
+          'kickoffAlerts',
+          'goalAlerts',
+          'cardAlerts',
+          'halftimeFulltimeAlerts',
+          'fcmToken',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && data.userId == userId
+        && data.userId.size() >= 1
+        && data.userId.size() <= 128
+        && data.favoriteClubIds is list
+        && data.favoriteClubIds.size() <= 50
+        && (data.favoriteClubIds.size() == 0 || (data.favoriteClubIds[0] is string && data.favoriteClubIds[0].size() <= 128))
+        && data.favoriteCompetitionIds is list
+        && data.favoriteCompetitionIds.size() <= 50
+        && (data.favoriteCompetitionIds.size() == 0 || (data.favoriteCompetitionIds[0] is string && data.favoriteCompetitionIds[0].size() <= 128))
+        && data.notificationsEnabled is bool
+        && (!('kickoffAlerts' in data) || data.kickoffAlerts is bool)
+        && (!('goalAlerts' in data) || data.goalAlerts is bool)
+        && (!('cardAlerts' in data) || data.cardAlerts is bool)
+        && (!('halftimeFulltimeAlerts' in data) || data.halftimeFulltimeAlerts is bool)
+        && (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 512))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSponsorAd(data, sponsorId) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'tagline',
+          'description',
+          'targetUrl',
+          'logoUrl',
+          'badgeLabel',
+          'placement',
+          'active',
+          'priority',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'tagline',
+          'description',
+          'targetUrl',
+          'logoUrl',
+          'badgeLabel',
+          'placement',
+          'active',
+          'priority',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == sponsorId
+        && isValidId(data.id)
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 80
+        && data.tagline is string
+        && data.tagline.size() <= 120
+        && data.description is string
+        && data.description.size() <= 280
+        && data.targetUrl is string
+        && data.targetUrl.size() >= 10
+        && data.targetUrl.size() <= 500
+        && data.targetUrl.matches('^https://.+')
+        && data.logoUrl is string
+        && data.logoUrl.size() <= 500
+        && (data.logoUrl == '' || data.logoUrl.matches('^https://.+'))
+        && data.badgeLabel is string
+        && data.badgeLabel.size() >= 1
+        && data.badgeLabel.size() <= 32
+        && data.placement in ['partners_section', 'home_banner', 'news_inline']
+        && data.active is bool
+        && data.priority is int
+        && data.priority >= 1
+        && data.priority <= 999
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdSlotConfig(data, slotId) {
+      return data.keys().hasAll([
+          'id',
+          'label',
+          'network',
+          'publisherValidated',
+          'enabled',
+          'zoneKey',
+          'scriptUrl',
+          'formatLabel',
+          'isPublic',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'label',
+          'network',
+          'publisherValidated',
+          'enabled',
+          'zoneKey',
+          'scriptUrl',
+          'formatLabel',
+          'isPublic',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == slotId
+        && slotId in ['home_banner', 'news_inline']
+        && data.label is string
+        && data.label.size() >= 2
+        && data.label.size() <= 80
+        && data.network == 'adsterra'
+        && data.publisherValidated is bool
+        && data.enabled is bool
+        && (!data.enabled || data.publisherValidated == true)
+        && data.zoneKey is string
+        && data.zoneKey.size() <= 64
+        && (data.zoneKey == '' || data.zoneKey.matches('^[a-zA-Z0-9_\\-]{6,64}$'))
+        && data.scriptUrl is string
+        && data.scriptUrl.size() <= 500
+        && (data.scriptUrl == '' || data.scriptUrl.matches('^https://.+'))
+        && data.formatLabel is string
+        && data.formatLabel.size() <= 80
+        && data.isPublic == true
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection health check document (read-only single get)
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Public live sports cache (populated exclusively server-side via Admin SDK / Cloud Functions)
+    match /live_cache/{cacheId} {
+      allow get: if isValidId(cacheId);
+      allow list: if resource.data.isPublic == true;
+      allow write: if false;
+    }
+
+    // Public Sportradar/official competition directory (populated exclusively server-side)
+    match /competitions_catalog/{competitionId} {
+      allow get: if isValidId(competitionId);
+      allow list: if resource.data.isPublic == true;
+      allow write: if false;
+    }
+
+    // Sponsors ("Nos partenaires") — active sponsors readable publicly, full management by Admin
+    match /sponsors/{sponsorId} {
+      allow get: if isValidId(sponsorId) && (resource == null || existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(sponsorId)
+        && isAdmin()
+        && isValidSponsorAd(incoming(), sponsorId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(sponsorId)
+        && isAdmin()
+        && isValidSponsorAd(incoming(), sponsorId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(sponsorId) && isAdmin();
+    }
+
+    // Web Adsterra slot config — public reads allowed for slot states, admin-only writes
+    match /ad_slots/{slotId} {
+      allow get: if isValidId(slotId)
+        && slotId in ['home_banner', 'news_inline']
+        && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isValidId(slotId)
+        && slotId in ['home_banner', 'news_inline']
+        && isAdmin()
+        && isValidAdSlotConfig(incoming(), slotId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(slotId)
+        && slotId in ['home_banner', 'news_inline']
+        && isAdmin()
+        && isValidAdSlotConfig(incoming(), slotId)
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Private user profiles (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']);
+      allow delete: if false;
+
+      match /preferences/{prefId} {
+        allow get: if isValidId(userId) && isValidId(prefId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin()) && resource.data.userId == userId;
+        allow create: if isValidId(userId)
+          && isValidId(prefId)
+          && isVerified()
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidUserPreferences(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(prefId)
+          && isVerified()
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidUserPreferences(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'favoriteClubIds',
+            'favoriteCompetitionIds',
+            'notificationsEnabled',
+            'kickoffAlerts',
+            'goalAlerts',
+            'cardAlerts',
+            'halftimeFulltimeAlerts',
+            'fcmToken',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(prefId) && isVerified() && isOwner(userId);
+      }
+    }
+  }
+}

@@ -1,0 +1,293 @@
+export type WebAdNetwork = 'adsterra';
+export type WebAdSlotId = 'home_banner' | 'news_inline';
+export type SponsorPlacement = 'partners_section' | 'home_banner' | 'news_inline';
+
+export const ADMIN_EMAIL = 'coulibalydjouma199@gmail.com';
+
+export interface WebAdSlotConfig {
+  id: WebAdSlotId;
+  label: string;
+  network: WebAdNetwork;
+  publisherValidated: boolean;
+  enabled: boolean;
+  zoneKey: string;
+  scriptUrl: string;
+  formatLabel: string;
+  updatedAt: string;
+}
+
+export interface SponsorAd {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  targetUrl: string;
+  logoUrl: string;
+  badgeLabel: string;
+  placement: SponsorPlacement;
+  active: boolean;
+  priority: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SponsorDraftInput {
+  id?: string;
+  name: string;
+  tagline: string;
+  description: string;
+  targetUrl: string;
+  logoUrl: string;
+  badgeLabel: string;
+  placement: SponsorPlacement;
+  active: boolean;
+  priority: number;
+}
+
+export const DEFAULT_WEB_AD_SLOTS: Record<WebAdSlotId, WebAdSlotConfig> = {
+  home_banner: {
+    id: 'home_banner',
+    label: "Bannière Page d'accueil",
+    network: 'adsterra',
+    publisherValidated: false,
+    enabled: false,
+    zoneKey: '',
+    scriptUrl: '',
+    formatLabel: 'Bannière web (728×90 / 320×50)',
+    updatedAt: '',
+  },
+  news_inline: {
+    id: 'news_inline',
+    label: 'Bannière Entre les actualités',
+    network: 'adsterra',
+    publisherValidated: false,
+    enabled: false,
+    zoneKey: '',
+    scriptUrl: '',
+    formatLabel: 'Bannière native / 468×60',
+    updatedAt: '',
+  },
+};
+
+export function isAdminEmail(
+  email?: string | null,
+  emailVerified?: boolean | null
+): boolean {
+  if (!emailVerified) return false;
+  return String(email || '').trim().toLowerCase() === ADMIN_EMAIL;
+}
+
+export function sanitizeSafeHttpsUrl(raw: string): string | null {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return null;
+    if (!parsed.hostname || !parsed.hostname.includes('.')) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function isValidAdsterraZoneKey(key: string): boolean {
+  const trimmed = String(key || '').trim();
+  if (!trimmed) return false;
+  return /^[a-zA-Z0-9_-]{6,64}$/.test(trimmed);
+}
+
+export function canRenderLiveWebAd(
+  slot: WebAdSlotConfig | null | undefined,
+  isOnline: boolean
+): boolean {
+  if (!slot || !isOnline) return false;
+  if (!slot.publisherValidated || !slot.enabled) return false;
+  const hasValidScript = sanitizeSafeHttpsUrl(slot.scriptUrl) !== null;
+  const hasValidZone = isValidAdsterraZoneKey(slot.zoneKey);
+  return hasValidScript || hasValidZone;
+}
+
+export function validateWebAdSlotDraft(input: {
+  id: WebAdSlotId;
+  publisherValidated: boolean;
+  enabled: boolean;
+  zoneKey: string;
+  scriptUrl: string;
+}): {
+  valid: boolean;
+  error?: string;
+  normalized?: {
+    id: WebAdSlotId;
+    publisherValidated: boolean;
+    enabled: boolean;
+    zoneKey: string;
+    scriptUrl: string;
+  };
+} {
+  const zoneKey = String(input.zoneKey || '').trim();
+  const rawScript = String(input.scriptUrl || '').trim();
+
+  if (zoneKey && !isValidAdsterraZoneKey(zoneKey)) {
+    return {
+      valid: false,
+      error: 'La clé de zone Adsterra doit contenir 6 à 64 caractères alphanumériques.',
+    };
+  }
+
+  let normalizedScript = '';
+  if (rawScript) {
+    const safe = sanitizeSafeHttpsUrl(rawScript);
+    if (!safe) {
+      return {
+        valid: false,
+        error: "L'URL du script officiel doit utiliser strictement le protocole https://.",
+      };
+    }
+    normalizedScript = safe;
+  }
+
+  if (input.enabled && !input.publisherValidated) {
+    return {
+      valid: false,
+      error:
+        'Impossible d’activer cet emplacement tant que le compte éditeur n’est pas validé.',
+    };
+  }
+
+  if (input.enabled && !zoneKey && !normalizedScript) {
+    return {
+      valid: false,
+      error:
+        'Renseignez un code de zone ou une URL de script officiel avant d’activer cet emplacement.',
+    };
+  }
+
+  return {
+    valid: true,
+    normalized: {
+      id: input.id,
+      publisherValidated: Boolean(input.publisherValidated),
+      enabled: Boolean(input.enabled),
+      zoneKey,
+      scriptUrl: normalizedScript,
+    },
+  };
+}
+
+export function validateSponsorDraft(input: SponsorDraftInput): {
+  valid: boolean;
+  error?: string;
+  normalized?: Omit<SponsorAd, 'id' | 'createdAt' | 'updatedAt'>;
+} {
+  const name = String(input.name || '').trim();
+  const tagline = String(input.tagline || '').trim();
+  const description = String(input.description || '').trim();
+  const badgeLabel = String(input.badgeLabel || '').trim() || 'Sponsor officiel';
+  const safeTarget = sanitizeSafeHttpsUrl(input.targetUrl);
+  const rawLogo = String(input.logoUrl || '').trim();
+  const safeLogo = rawLogo ? sanitizeSafeHttpsUrl(rawLogo) : '';
+
+  if (name.length < 2 || name.length > 80) {
+    return {
+      valid: false,
+      error: 'Le nom du sponsor doit contenir entre 2 et 80 caractères.',
+    };
+  }
+  if (tagline.length > 120) {
+    return {
+      valid: false,
+      error: "La phrase d'accroche ne doit pas dépasser 120 caractères.",
+    };
+  }
+  if (description.length > 280) {
+    return {
+      valid: false,
+      error: 'La description ne doit pas dépasser 280 caractères.',
+    };
+  }
+  if (badgeLabel.length > 32) {
+    return {
+      valid: false,
+      error: 'Le libellé du badge ne doit pas dépasser 32 caractères.',
+    };
+  }
+  if (!safeTarget) {
+    return {
+      valid: false,
+      error: 'Le lien de destination du sponsor doit être une URL https:// valide.',
+    };
+  }
+  if (rawLogo && !safeLogo) {
+    return {
+      valid: false,
+      error: 'Le lien du logo doit être une URL https:// valide (ou laissé vide).',
+    };
+  }
+
+  const parsedPriority = Math.round(Number(input.priority));
+  const priority =
+    Number.isFinite(parsedPriority) && parsedPriority >= 1 && parsedPriority <= 999
+      ? parsedPriority
+      : 10;
+
+  const placement: SponsorPlacement =
+    input.placement === 'home_banner' || input.placement === 'news_inline'
+      ? input.placement
+      : 'partners_section';
+
+  return {
+    valid: true,
+    normalized: {
+      name,
+      tagline,
+      description,
+      targetUrl: safeTarget,
+      logoUrl: safeLogo || '',
+      badgeLabel,
+      placement,
+      active: Boolean(input.active),
+      priority,
+    },
+  };
+}
+
+export function getActivePartners(sponsors: SponsorAd[]): SponsorAd[] {
+  return sponsors
+    .filter((s) => s.active && sanitizeSafeHttpsUrl(s.targetUrl) !== null)
+    .slice()
+    .sort((a, b) => {
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      return a.name.localeCompare(b.name, 'fr');
+    });
+}
+
+export function splitNewsForInlineAdSlot<T>(articles: T[]): {
+  top: T[];
+  bottom: T[];
+  hasInlineSlot: boolean;
+} {
+  if (!Array.isArray(articles) || articles.length === 0) {
+    return { top: [], bottom: [], hasInlineSlot: false };
+  }
+  if (articles.length === 1) {
+    return { top: articles, bottom: [], hasInlineSlot: true };
+  }
+  const splitIndex = articles.length >= 4 ? 3 : Math.ceil(articles.length / 2);
+  return {
+    top: articles.slice(0, splitIndex),
+    bottom: articles.slice(splitIndex),
+    hasInlineSlot: true,
+  };
+}
+
+export function buildSponsorDocId(name: string): string {
+  const slug = String(name || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 48);
+  const suffix = Date.now().toString(36);
+  return `${slug || 'sponsor'}_${suffix}`;
+}
