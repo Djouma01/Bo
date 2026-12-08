@@ -34,7 +34,7 @@ service cloud.firestore {
     function isAdmin() {
       return isVerified()
         && ('email' in request.auth.token)
-        && request.auth.token.email.lower() in ['coulibalydjouma@gmail.com', 'coulibalydjouma199@gmail.com'];
+        && request.auth.token.email.lower() == 'coulibalydjouma199@gmail.com';
     }
 
     function isValidUserProfile(data, userId) {

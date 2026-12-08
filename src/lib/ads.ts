@@ -2,11 +2,7 @@ export type WebAdNetwork = 'adsterra';
 export type WebAdSlotId = 'home_banner' | 'news_inline';
 export type SponsorPlacement = 'partners_section' | 'home_banner' | 'news_inline';
 
-export const ADMIN_EMAIL = 'coulibalydjouma@gmail.com';
-export const ADMIN_EMAILS = [
-  'coulibalydjouma@gmail.com',
-  'coulibalydjouma199@gmail.com',
-] as const;
+export const ADMIN_EMAIL = 'coulibalydjouma199@gmail.com';
 
 export interface WebAdSlotConfig {
   id: WebAdSlotId;
@@ -87,8 +83,7 @@ export function isAdminEmail(
   emailVerified?: boolean | null
 ): boolean {
   if (!emailVerified) return false;
-  const normalized = String(email || '').trim().toLowerCase();
-  return (ADMIN_EMAILS as readonly string[]).includes(normalized);
+  return String(email || '').trim().toLowerCase() === ADMIN_EMAIL;
 }
 
 export function sanitizeSafeHttpsUrl(raw: string): string | null {

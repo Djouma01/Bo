@@ -291,11 +291,12 @@ test('splitNewsForInlineAdSlot places inline ad slot cleanly between news groups
   });
 });
 
-test('isAdminEmail authorizes verified admin account coulibalydjouma@gmail.com and blocks ordinary users', () => {
-  assert.equal(ADMIN_EMAIL, 'coulibalydjouma@gmail.com');
-  assert.equal(isAdminEmail('coulibalydjouma@gmail.com', true), true);
-  assert.equal(isAdminEmail('CoulibalyDjouma@gmail.com', true), true);
-  assert.equal(isAdminEmail('coulibalydjouma@gmail.com', false), false);
+test('isAdminEmail authorizes exclusively verified admin account coulibalydjouma199@gmail.com and blocks ordinary users', () => {
+  assert.equal(ADMIN_EMAIL, 'coulibalydjouma199@gmail.com');
+  assert.equal(isAdminEmail('coulibalydjouma199@gmail.com', true), true);
+  assert.equal(isAdminEmail('CoulibalyDjouma199@gmail.com', true), true);
+  assert.equal(isAdminEmail('coulibalydjouma199@gmail.com', false), false);
+  assert.equal(isAdminEmail('coulibalydjouma@gmail.com', true), false);
   assert.equal(isAdminEmail('user@gmail.com', true), false);
   assert.equal(isAdminEmail('other@example.com', true), false);
   assert.equal(isAdminEmail(null, true), false);
@@ -308,12 +309,12 @@ test('formatFirestoreWriteError converts structured permission-denied JSON into 
       error: '7 PERMISSION_DENIED: Missing or insufficient permissions.',
       operationType: 'write',
       path: 'ad_slots/home_banner',
-      authInfo: { email: 'coulibalydjouma@gmail.com' },
+      authInfo: { email: 'coulibalydjouma199@gmail.com' },
     })
   );
   const formatted = formatFirestoreWriteError(jsonErr);
   assert.match(formatted, /Permission Firestore refusée/);
   assert.match(formatted, /ad_slots\/home_banner/);
-  assert.match(formatted, /coulibalydjouma@gmail\.com/);
+  assert.match(formatted, /coulibalydjouma199@gmail\.com/);
 });
 
