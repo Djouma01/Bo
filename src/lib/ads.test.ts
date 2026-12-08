@@ -5,7 +5,10 @@ import {
   DEFAULT_WEB_AD_SLOTS,
   buildSponsorDocId,
   canRenderLiveWebAd,
+  doesAdsterraScriptMatchKey,
+  formatFirestoreWriteError,
   getActivePartners,
+  getWebAdSlotDimensions,
   isAdminEmail,
   isValidAdsterraZoneKey,
   sanitizeSafeHttpsUrl,
@@ -15,31 +18,72 @@ import {
   type SponsorAd,
 } from './ads';
 
+const HOME_KEY = 'd314fd5429ea21791b7f1ec47f7cec0d';
+const HOME_URL = 'https://czernik.org/22/d314fd5429ea21791b7f1ec47f7cec0d';
+const NEWS_KEY = 'ec7ff35ac8710886d8367b7ad4b57539';
+const NEWS_URL = 'https://czernik.org/22/ec7ff35ac8710886d8367b7ad4b57539';
+
 test('default Adsterra web ad slots stay empty until publisher validation and official codes', () => {
   assert.equal(DEFAULT_WEB_AD_SLOTS.home_banner.publisherValidated, false);
   assert.equal(DEFAULT_WEB_AD_SLOTS.home_banner.enabled, false);
+  assert.equal(DEFAULT_WEB_AD_SLOTS.home_banner.formatLabel, 'iframe 320 × 50');
+  assert.deepEqual(getWebAdSlotDimensions('home_banner'), { width: 320, height: 50 });
+
+  assert.equal(DEFAULT_WEB_AD_SLOTS.news_inline.publisherValidated, false);
+  assert.equal(DEFAULT_WEB_AD_SLOTS.news_inline.enabled, false);
+  assert.equal(DEFAULT_WEB_AD_SLOTS.news_inline.formatLabel, 'iframe 468 × 60');
+  assert.deepEqual(getWebAdSlotDimensions('news_inline'), { width: 468, height: 60 });
+
   assert.equal(canRenderLiveWebAd(DEFAULT_WEB_AD_SLOTS.home_banner, true), false);
   assert.equal(canRenderLiveWebAd(DEFAULT_WEB_AD_SLOTS.news_inline, true), false);
 });
 
-test('canRenderLiveWebAd activates only when online, validated, enabled, and valid Adsterra codes exist', () => {
+test('canRenderLiveWebAd activates only when online, validated, enabled, and valid matching Adsterra codes exist', () => {
   const unvalidated = {
     ...DEFAULT_WEB_AD_SLOTS.home_banner,
     publisherValidated: false,
     enabled: true,
-    zoneKey: 'adsterra_zone_123456',
+    zoneKey: HOME_KEY,
+    scriptUrl: HOME_URL,
   };
   assert.equal(canRenderLiveWebAd(unvalidated, true), false);
 
-  const validSlot = {
+  const disabled = {
+    ...DEFAULT_WEB_AD_SLOTS.home_banner,
+    publisherValidated: true,
+    enabled: false,
+    zoneKey: HOME_KEY,
+    scriptUrl: HOME_URL,
+  };
+  assert.equal(canRenderLiveWebAd(disabled, true), false);
+
+  const validHomeSlot = {
     ...DEFAULT_WEB_AD_SLOTS.home_banner,
     publisherValidated: true,
     enabled: true,
-    zoneKey: 'adsterra_zone_123456',
-    scriptUrl: 'https://www.highperformanceformat.com/example/invoke.js',
+    zoneKey: HOME_KEY,
+    scriptUrl: HOME_URL,
   };
-  assert.equal(canRenderLiveWebAd(validSlot, true), true);
-  assert.equal(canRenderLiveWebAd(validSlot, false), false);
+  assert.equal(canRenderLiveWebAd(validHomeSlot, true), true);
+  assert.equal(canRenderLiveWebAd(validHomeSlot, false), false);
+
+  const validNewsSlot = {
+    ...DEFAULT_WEB_AD_SLOTS.news_inline,
+    publisherValidated: true,
+    enabled: true,
+    zoneKey: NEWS_KEY,
+    scriptUrl: NEWS_URL,
+  };
+  assert.equal(canRenderLiveWebAd(validNewsSlot, true), true);
+
+  const mismatchedSlot = {
+    ...DEFAULT_WEB_AD_SLOTS.home_banner,
+    publisherValidated: true,
+    enabled: true,
+    zoneKey: HOME_KEY,
+    scriptUrl: NEWS_URL,
+  };
+  assert.equal(canRenderLiveWebAd(mismatchedSlot, true), false);
 });
 
 test('sanitizeSafeHttpsUrl strictly enforces https URLs and blocks javascript/http XSS vectors', () => {
@@ -47,19 +91,23 @@ test('sanitizeSafeHttpsUrl strictly enforces https URLs and blocks javascript/ht
     sanitizeSafeHttpsUrl('https://partner.example.com/promo'),
     'https://partner.example.com/promo'
   );
+  assert.equal(sanitizeSafeHttpsUrl(HOME_URL), HOME_URL);
+  assert.equal(sanitizeSafeHttpsUrl(NEWS_URL), NEWS_URL);
   assert.equal(sanitizeSafeHttpsUrl('http://partner.example.com'), null);
   assert.equal(sanitizeSafeHttpsUrl('javascript:alert(1)'), null);
   assert.equal(sanitizeSafeHttpsUrl('data:text/html,<script>alert(1)</script>'), null);
+  assert.equal(sanitizeSafeHttpsUrl('https://localhost/ad.js'), null);
+  assert.equal(sanitizeSafeHttpsUrl('https://czernik.org/22/<script>'), null);
   assert.equal(sanitizeSafeHttpsUrl('not-a-url'), null);
 });
 
-test('validateWebAdSlotDraft blocks enabling slots without publisher validation or official code', () => {
+test('validateWebAdSlotDraft validates home_banner and news_inline independently and blocks mixing or incomplete activation', () => {
   const missingValidation = validateWebAdSlotDraft({
     id: 'home_banner',
     publisherValidated: false,
     enabled: true,
-    zoneKey: 'zone_123456',
-    scriptUrl: '',
+    zoneKey: HOME_KEY,
+    scriptUrl: HOME_URL,
   });
   assert.equal(missingValidation.valid, false);
 
@@ -67,7 +115,7 @@ test('validateWebAdSlotDraft blocks enabling slots without publisher validation 
     id: 'home_banner',
     publisherValidated: true,
     enabled: true,
-    zoneKey: '',
+    zoneKey: HOME_KEY,
     scriptUrl: '',
   });
   assert.equal(missingCode.valid, false);
@@ -76,10 +124,63 @@ test('validateWebAdSlotDraft blocks enabling slots without publisher validation 
     id: 'news_inline',
     publisherValidated: true,
     enabled: true,
-    zoneKey: '',
+    zoneKey: NEWS_KEY,
     scriptUrl: 'http://insecure.example.com/ad.js',
   });
   assert.equal(badScript.valid, false);
+
+  const mismatchedKeyAndUrl = validateWebAdSlotDraft({
+    id: 'home_banner',
+    publisherValidated: true,
+    enabled: true,
+    zoneKey: HOME_KEY,
+    scriptUrl: NEWS_URL,
+  });
+  assert.equal(mismatchedKeyAndUrl.valid, false);
+  assert.equal(doesAdsterraScriptMatchKey(HOME_KEY, HOME_URL), true);
+  assert.equal(doesAdsterraScriptMatchKey(HOME_KEY, NEWS_URL), false);
+
+  const savedHome = validateWebAdSlotDraft(
+    {
+      id: 'home_banner',
+      publisherValidated: true,
+      enabled: true,
+      zoneKey: HOME_KEY,
+      scriptUrl: HOME_URL,
+    },
+    { id: 'news_inline', zoneKey: NEWS_KEY, scriptUrl: NEWS_URL }
+  );
+  assert.equal(savedHome.valid, true);
+  assert.equal(savedHome.normalized?.id, 'home_banner');
+  assert.equal(savedHome.normalized?.zoneKey, HOME_KEY);
+  assert.equal(savedHome.normalized?.scriptUrl, HOME_URL);
+
+  const savedNews = validateWebAdSlotDraft(
+    {
+      id: 'news_inline',
+      publisherValidated: true,
+      enabled: true,
+      zoneKey: NEWS_KEY,
+      scriptUrl: NEWS_URL,
+    },
+    { id: 'home_banner', zoneKey: HOME_KEY, scriptUrl: HOME_URL }
+  );
+  assert.equal(savedNews.valid, true);
+  assert.equal(savedNews.normalized?.id, 'news_inline');
+  assert.equal(savedNews.normalized?.zoneKey, NEWS_KEY);
+  assert.equal(savedNews.normalized?.scriptUrl, NEWS_URL);
+
+  const duplicateAcrossSlots = validateWebAdSlotDraft(
+    {
+      id: 'news_inline',
+      publisherValidated: true,
+      enabled: true,
+      zoneKey: HOME_KEY,
+      scriptUrl: HOME_URL,
+    },
+    { id: 'home_banner', zoneKey: HOME_KEY, scriptUrl: HOME_URL }
+  );
+  assert.equal(duplicateAcrossSlots.valid, false);
 
   const okEmpty = validateWebAdSlotDraft({
     id: 'home_banner',
@@ -90,6 +191,8 @@ test('validateWebAdSlotDraft blocks enabling slots without publisher validation 
   });
   assert.equal(okEmpty.valid, true);
   assert.equal(isValidAdsterraZoneKey('ab12_cd34'), true);
+  assert.equal(isValidAdsterraZoneKey(HOME_KEY), true);
+  assert.equal(isValidAdsterraZoneKey(NEWS_KEY), true);
   assert.equal(isValidAdsterraZoneKey('bad<script>'), false);
 });
 
@@ -188,9 +291,29 @@ test('splitNewsForInlineAdSlot places inline ad slot cleanly between news groups
   });
 });
 
-test('isAdminEmail verifies email_verified and strict admin match and buildSponsorDocId is rule-safe', () => {
-  assert.equal(isAdminEmail(ADMIN_EMAIL, true), true);
-  assert.equal(isAdminEmail(ADMIN_EMAIL, false), false);
+test('isAdminEmail authorizes verified admin account coulibalydjouma@gmail.com and blocks ordinary users', () => {
+  assert.equal(ADMIN_EMAIL, 'coulibalydjouma@gmail.com');
+  assert.equal(isAdminEmail('coulibalydjouma@gmail.com', true), true);
+  assert.equal(isAdminEmail('CoulibalyDjouma@gmail.com', true), true);
+  assert.equal(isAdminEmail('coulibalydjouma@gmail.com', false), false);
+  assert.equal(isAdminEmail('user@gmail.com', true), false);
   assert.equal(isAdminEmail('other@example.com', true), false);
+  assert.equal(isAdminEmail(null, true), false);
   assert.match(buildSponsorDocId('Équipement Mali +!'), /^[a-z0-9_-]+$/);
 });
+
+test('formatFirestoreWriteError converts structured permission-denied JSON into clear French guidance', () => {
+  const jsonErr = new Error(
+    JSON.stringify({
+      error: '7 PERMISSION_DENIED: Missing or insufficient permissions.',
+      operationType: 'write',
+      path: 'ad_slots/home_banner',
+      authInfo: { email: 'coulibalydjouma@gmail.com' },
+    })
+  );
+  const formatted = formatFirestoreWriteError(jsonErr);
+  assert.match(formatted, /Permission Firestore refusée/);
+  assert.match(formatted, /ad_slots\/home_banner/);
+  assert.match(formatted, /coulibalydjouma@gmail\.com/);
+});
+

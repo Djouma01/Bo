@@ -72,7 +72,7 @@ export const LiveSyncBar: React.FC<LiveSyncBarProps> = ({
 
         {/* Source active & Firestore */}
         <span className="text-zinc-300 inline-flex items-center gap-1.5">
-          <Database className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+          <Database className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span>{providerName}</span>
           {firestoreConnected && (
             <span className="text-zinc-500">· Cache Firestore</span>
@@ -91,7 +91,7 @@ export const LiveSyncBar: React.FC<LiveSyncBarProps> = ({
             className="inline-flex items-center gap-1.5 text-zinc-400 font-mono tabular-nums"
             title="Actualisation visuelle de l'interface chaque seconde"
           >
-            <Clock className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+            <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>Affichage 1s : {displayClockText}</span>
           </span>
 
@@ -116,7 +116,7 @@ export const LiveSyncBar: React.FC<LiveSyncBarProps> = ({
           aria-label="Synchroniser maintenant les scores"
           className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white/6 hover:bg-white/10 disabled:opacity-45 text-xs font-medium text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
         >
-          <RefreshCw className={`w-3.5 h-3.5 text-violet-400 ${isRefreshing ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${isRefreshing ? 'animate-spin' : ''}`} />
           Synchroniser
         </button>
       </div>

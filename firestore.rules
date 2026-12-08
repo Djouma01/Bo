@@ -32,7 +32,9 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerified() && request.auth.token.email == 'coulibalydjouma199@gmail.com';
+      return isVerified()
+        && ('email' in request.auth.token)
+        && request.auth.token.email.lower() in ['coulibalydjouma@gmail.com', 'coulibalydjouma199@gmail.com'];
     }
 
     function isValidUserProfile(data, userId) {
@@ -184,13 +186,13 @@ service cloud.firestore {
         && data.network == 'adsterra'
         && data.publisherValidated is bool
         && data.enabled is bool
-        && (!data.enabled || data.publisherValidated == true)
+        && (!data.enabled || (data.publisherValidated == true && data.zoneKey != '' && data.scriptUrl != ''))
         && data.zoneKey is string
         && data.zoneKey.size() <= 64
         && (data.zoneKey == '' || data.zoneKey.matches('^[a-zA-Z0-9_\\-]{6,64}$'))
         && data.scriptUrl is string
         && data.scriptUrl.size() <= 500
-        && (data.scriptUrl == '' || data.scriptUrl.matches('^https://.+'))
+        && (data.scriptUrl == '' || data.scriptUrl.matches('^https://[a-zA-Z0-9.-]+(/.*)?$'))
         && data.formatLabel is string
         && data.formatLabel.size() <= 80
         && data.isPublic == true
@@ -250,7 +252,7 @@ service cloud.firestore {
         && slotId in ['home_banner', 'news_inline']
         && isAdmin()
         && isValidAdSlotConfig(incoming(), slotId)
-        && incoming().id == existing().id
+        && (!('id' in existing()) || incoming().id == existing().id)
         && incoming().updatedAt == request.time;
       allow delete: if false;
     }

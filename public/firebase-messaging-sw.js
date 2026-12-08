@@ -1,13 +1,13 @@
-/* Firebase Cloud Messaging Service Worker - DJOUMA FOOT LIVE */
+/* Firebase Cloud Messaging Service Worker - MALI SCORE */
 self.addEventListener('push', function (event) {
   let payload = {};
   try {
     payload = event.data ? event.data.json() : {};
   } catch {
-    payload = { notification: { title: 'DJOUMA FOOT LIVE', body: event.data ? event.data.text() : '' } };
+    payload = { notification: { title: 'MALI SCORE', body: event.data ? event.data.text() : '' } };
   }
   const notif = payload.notification || {};
-  const title = notif.title || 'DJOUMA FOOT LIVE';
+  const title = notif.title || 'MALI SCORE';
   const options = {
     body: notif.body || 'Nouvelle alerte match en direct',
     icon: '/pwa-192x192.png',

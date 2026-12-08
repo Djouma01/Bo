@@ -18,9 +18,9 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'DJOUMA FOOT LIVE',
-          short_name: 'DjoumaFoot',
-          description: 'Scores de football en direct, statistiques, classements, compositions et actualités. Créée par Djouma Coulibaly.',
+          name: 'MALI SCORE',
+          short_name: 'MALI SCORE',
+          description: 'Scores, résultats et actualités du football en direct. Mali Score, toujours avec vous !',
           theme_color: '#09090E',
           background_color: '#09090E',
           display: 'standalone',
@@ -53,8 +53,9 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
+          navigateFallback: null as unknown as string,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
+          globPatterns: ['icon.svg', 'apple-touch-icon.png', 'pwa-*.png'],
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {

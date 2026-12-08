@@ -2,7 +2,11 @@ export type WebAdNetwork = 'adsterra';
 export type WebAdSlotId = 'home_banner' | 'news_inline';
 export type SponsorPlacement = 'partners_section' | 'home_banner' | 'news_inline';
 
-export const ADMIN_EMAIL = 'coulibalydjouma199@gmail.com';
+export const ADMIN_EMAIL = 'coulibalydjouma@gmail.com';
+export const ADMIN_EMAILS = [
+  'coulibalydjouma@gmail.com',
+  'coulibalydjouma199@gmail.com',
+] as const;
 
 export interface WebAdSlotConfig {
   id: WebAdSlotId;
@@ -53,7 +57,7 @@ export const DEFAULT_WEB_AD_SLOTS: Record<WebAdSlotId, WebAdSlotConfig> = {
     enabled: false,
     zoneKey: '',
     scriptUrl: '',
-    formatLabel: 'Bannière web (728×90 / 320×50)',
+    formatLabel: 'iframe 320 × 50',
     updatedAt: '',
   },
   news_inline: {
@@ -64,26 +68,47 @@ export const DEFAULT_WEB_AD_SLOTS: Record<WebAdSlotId, WebAdSlotConfig> = {
     enabled: false,
     zoneKey: '',
     scriptUrl: '',
-    formatLabel: 'Bannière native / 468×60',
+    formatLabel: 'iframe 468 × 60',
     updatedAt: '',
   },
 };
+
+export function getWebAdSlotDimensions(slotId: WebAdSlotId): {
+  width: number;
+  height: number;
+} {
+  return slotId === 'home_banner'
+    ? { width: 320, height: 50 }
+    : { width: 468, height: 60 };
+}
 
 export function isAdminEmail(
   email?: string | null,
   emailVerified?: boolean | null
 ): boolean {
   if (!emailVerified) return false;
-  return String(email || '').trim().toLowerCase() === ADMIN_EMAIL;
+  const normalized = String(email || '').trim().toLowerCase();
+  return (ADMIN_EMAILS as readonly string[]).includes(normalized);
 }
 
 export function sanitizeSafeHttpsUrl(raw: string): string | null {
   const trimmed = String(raw || '').trim();
   if (!trimmed) return null;
+  if (/[\s<>"'`]/.test(trimmed)) return null;
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== 'https:') return null;
-    if (!parsed.hostname || !parsed.hostname.includes('.')) return null;
+    if (parsed.username || parsed.password) return null;
+    const host = parsed.hostname.toLowerCase();
+    if (!host || !host.includes('.')) return null;
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host.endsWith('.local')
+    ) {
+      return null;
+    }
     return parsed.toString();
   } catch {
     return null;
@@ -96,6 +121,23 @@ export function isValidAdsterraZoneKey(key: string): boolean {
   return /^[a-zA-Z0-9_-]{6,64}$/.test(trimmed);
 }
 
+export function doesAdsterraScriptMatchKey(zoneKey: string, scriptUrl: string): boolean {
+  const key = String(zoneKey || '').trim().toLowerCase();
+  const url = String(scriptUrl || '').trim().toLowerCase();
+  if (!key || !url) return true;
+
+  const isHex32Key = /^[a-f0-9]{32}$/.test(key);
+  const urlHexMatch = url.match(/(?:^|\/)([a-f0-9]{32})(?:\/|$|\?)/i);
+
+  if (isHex32Key && !url.includes(key)) {
+    return false;
+  }
+  if (urlHexMatch && urlHexMatch[1].toLowerCase() !== key) {
+    return false;
+  }
+  return true;
+}
+
 export function canRenderLiveWebAd(
   slot: WebAdSlotConfig | null | undefined,
   isOnline: boolean
@@ -104,16 +146,20 @@ export function canRenderLiveWebAd(
   if (!slot.publisherValidated || !slot.enabled) return false;
   const hasValidScript = sanitizeSafeHttpsUrl(slot.scriptUrl) !== null;
   const hasValidZone = isValidAdsterraZoneKey(slot.zoneKey);
-  return hasValidScript || hasValidZone;
+  if (!hasValidScript || !hasValidZone) return false;
+  return doesAdsterraScriptMatchKey(slot.zoneKey, slot.scriptUrl);
 }
 
-export function validateWebAdSlotDraft(input: {
-  id: WebAdSlotId;
-  publisherValidated: boolean;
-  enabled: boolean;
-  zoneKey: string;
-  scriptUrl: string;
-}): {
+export function validateWebAdSlotDraft(
+  input: {
+    id: WebAdSlotId;
+    publisherValidated: boolean;
+    enabled: boolean;
+    zoneKey: string;
+    scriptUrl: string;
+  },
+  otherSlot?: Pick<WebAdSlotConfig, 'id' | 'zoneKey' | 'scriptUrl'> | null
+): {
   valid: boolean;
   error?: string;
   normalized?: {
@@ -140,10 +186,37 @@ export function validateWebAdSlotDraft(input: {
     if (!safe) {
       return {
         valid: false,
-        error: "L'URL du script officiel doit utiliser strictement le protocole https://.",
+        error: "L'URL du script officiel doit utiliser strictement le protocole https:// sans caractères invalides.",
       };
     }
     normalizedScript = safe;
+  }
+
+  if (zoneKey && normalizedScript && !doesAdsterraScriptMatchKey(zoneKey, normalizedScript)) {
+    return {
+      valid: false,
+      error:
+        "La clé Adsterra ne correspond pas à l'URL du script officiel fournie pour cet emplacement.",
+    };
+  }
+
+  if (otherSlot && otherSlot.id !== input.id) {
+    const otherKey = String(otherSlot.zoneKey || '').trim().toLowerCase();
+    const otherUrl = String(otherSlot.scriptUrl || '').trim().toLowerCase();
+    if (zoneKey && otherKey && zoneKey.toLowerCase() === otherKey) {
+      return {
+        valid: false,
+        error:
+          "Cette clé Adsterra est déjà utilisée par l'autre emplacement. Chaque bannière doit rester indépendante.",
+      };
+    }
+    if (normalizedScript && otherUrl && normalizedScript.toLowerCase() === otherUrl) {
+      return {
+        valid: false,
+        error:
+          "Cette URL de script est déjà utilisée par l'autre emplacement. Ne mélangez pas les deux bannières.",
+      };
+    }
   }
 
   if (input.enabled && !input.publisherValidated) {
@@ -154,11 +227,11 @@ export function validateWebAdSlotDraft(input: {
     };
   }
 
-  if (input.enabled && !zoneKey && !normalizedScript) {
+  if (input.enabled && (!zoneKey || !normalizedScript)) {
     return {
       valid: false,
       error:
-        'Renseignez un code de zone ou une URL de script officiel avant d’activer cet emplacement.',
+        "Renseignez la clé Adsterra et l'URL du script officiel avant d’activer cet emplacement.",
     };
   }
 
@@ -172,6 +245,38 @@ export function validateWebAdSlotDraft(input: {
       scriptUrl: normalizedScript,
     },
   };
+}
+
+export function formatFirestoreWriteError(error: unknown): string {
+  const rawMessage = error instanceof Error ? error.message : String(error || '');
+  let innerError = rawMessage;
+  let path = '';
+  let email = '';
+
+  try {
+    const parsed = JSON.parse(rawMessage) as {
+      error?: string;
+      path?: string | null;
+      authInfo?: { email?: string | null };
+    };
+    if (parsed && typeof parsed === 'object' && typeof parsed.error === 'string') {
+      innerError = parsed.error;
+      path = parsed.path ? ` (${parsed.path})` : '';
+      email = parsed.authInfo?.email || '';
+    }
+  } catch {
+    // Plain error message
+  }
+
+  const lower = innerError.toLowerCase();
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    const accountHint = email ? ` pour le compte ${email}` : '';
+    return `Permission Firestore refusée${path}${accountHint}. Vérifiez que le compte administrateur ${ADMIN_EMAIL} est connecté et que les règles firestore.rules à jour sont publiées sur la base Firestore active.`;
+  }
+  if (lower.includes('offline') || lower.includes('unavailable')) {
+    return 'Enregistrement impossible : connexion Firestore indisponible ou client hors ligne.';
+  }
+  return innerError || 'Erreur lors de la sauvegarde.';
 }
 
 export function validateSponsorDraft(input: SponsorDraftInput): {

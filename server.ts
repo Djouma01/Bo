@@ -125,7 +125,7 @@ async function fetchJsonWithCache<T>(
         signal: controller.signal,
         headers: {
           Accept: 'application/json',
-          'User-Agent': 'DjoumaFootLive/2.0',
+          'User-Agent': 'MaliScore/2.0',
           ...headers,
         },
       });
@@ -515,7 +515,7 @@ async function startServer() {
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
-      app: 'DJOUMA FOOT LIVE',
+      app: 'MALI SCORE',
       author: 'Djouma Coulibaly',
       firebaseProjectId: 'djouma-foot-live-2-e9ba1',
       sportradarConfigured: Boolean(process.env.SPORTRADAR_API_KEY),
@@ -1253,7 +1253,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`DJOUMA FOOT LIVE server running on http://0.0.0.0:${PORT}`);
+    console.log(`MALI SCORE server running on http://0.0.0.0:${PORT}`);
   });
 }
 

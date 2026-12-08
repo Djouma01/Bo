@@ -58,7 +58,7 @@ export const TeamRadarChart: React.FC<TeamRadarChartProps> = ({
         .append('path')
         .datum(pts)
         .attr('d', ringLine)
-        .attr('fill', lvl === 1 ? 'rgba(139, 92, 246, 0.04)' : 'none')
+        .attr('fill', lvl === 1 ? 'rgba(20, 181, 58, 0.05)' : 'none')
         .attr('stroke', 'rgba(255, 255, 255, 0.1)')
         .attr('stroke-width', 1)
         .attr('stroke-dasharray', lvl < 1 ? '3,3' : 'none');
@@ -178,17 +178,17 @@ export const TeamRadarChart: React.FC<TeamRadarChartProps> = ({
 
     drawTeamArea(
       metrics.map((m) => m.awayNormalized),
-      '#38BDF8',
-      'rgba(56, 189, 248, 0.22)',
-      '#7DD3FC',
+      '#FCD116',
+      'rgba(252, 209, 22, 0.20)',
+      '#FDE047',
       'away'
     );
 
     drawTeamArea(
       metrics.map((m) => m.homeNormalized),
-      '#8B5CF6',
-      'rgba(139, 92, 246, 0.30)',
-      '#C4B5FD',
+      '#14B53A',
+      'rgba(20, 181, 58, 0.28)',
+      '#4ADE80',
       'home'
     );
   }, [metrics, homeName, awayName]);
@@ -214,11 +214,11 @@ export const TeamRadarChart: React.FC<TeamRadarChartProps> = ({
 
         <div className="flex items-center gap-4 text-xs">
           <span className="inline-flex items-center gap-1.5 text-zinc-200 font-medium">
-            <span className="w-2.5 h-2.5 rounded-full bg-violet-500" aria-hidden="true" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#14B53A]" aria-hidden="true" />
             {homeName}
           </span>
           <span className="inline-flex items-center gap-1.5 text-zinc-200 font-medium">
-            <span className="w-2.5 h-2.5 rounded-full bg-sky-400" aria-hidden="true" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#FCD116]" aria-hidden="true" />
             {awayName}
           </span>
         </div>
@@ -236,11 +236,11 @@ export const TeamRadarChart: React.FC<TeamRadarChartProps> = ({
 
       {activeMetric && (
         <div className="px-3.5 py-2 rounded-xl bg-black/30 border border-white/6 flex items-center justify-between gap-3 text-xs">
-          <span className="font-mono font-bold text-violet-300 tabular-nums">
+          <span className="font-mono font-bold text-emerald-300 tabular-nums">
             {homeName} : {activeMetric.homeRaw}
           </span>
           <span className="text-zinc-400 font-medium">{activeMetric.label}</span>
-          <span className="font-mono font-bold text-sky-300 tabular-nums text-right">
+          <span className="font-mono font-bold text-amber-300 tabular-nums text-right">
             {activeMetric.awayRaw} : {awayName}
           </span>
         </div>

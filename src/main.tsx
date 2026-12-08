@@ -45,6 +45,19 @@ function cleanupLegacyAdStateAndRefreshSW(): void {
         });
       }
 
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        window.caches
+          .keys()
+          .then((keys) =>
+            Promise.all(
+              keys
+                .filter((k) => k.startsWith('workbox-precache') || k.includes('admob'))
+                .map((k) => window.caches.delete(k))
+            )
+          )
+          .catch(() => undefined);
+      }
+
       navigator.serviceWorker
         .getRegistrations()
         .then((registrations) => {

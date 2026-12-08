@@ -14,6 +14,7 @@ import {
   getDoc,
   getDocFromServer,
   getFirestore,
+  initializeFirestore,
   limit,
   onSnapshot,
   query,
@@ -26,6 +27,7 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import type { FavoritesState, NotificationPrefs } from './football';
+import { parseFirebaseAuthError } from './authErrors';
 import {
   DEFAULT_WEB_AD_SLOTS,
   buildSponsorDocId,
@@ -39,9 +41,20 @@ import {
 } from './ads';
 
 export const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = (() => {
+  try {
+    return initializeFirestore(
+      app,
+      { experimentalAutoDetectLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+})();
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const FIRESTORE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
@@ -99,25 +112,46 @@ export function handleFirestoreError(
 }
 
 export async function testFirestoreConnection(): Promise<boolean> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return true;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Veuillez vérifier votre configuration Firebase : client hors ligne.');
-    }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return false;
   }
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await getDocFromServer(doc(db, 'test', 'connection'));
+      return true;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+      const isOfflineMsg = msg.includes('the client is offline') || msg.includes('offline');
+      if (isOfflineMsg && attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        continue;
+      }
+      if (isOfflineMsg) {
+        console.warn('Connexion Firestore indisponible (client hors ligne ou réseau restreint) ; repli local actif.');
+      }
+      return false;
+    }
+  }
+  return false;
 }
 
 export function subscribeToAuth(cb: (user: User | null) => void): Unsubscribe {
   return onAuthStateChanged(auth, cb);
 }
 
-export async function signInWithGoogle(): Promise<User> {
-  const cred = await signInWithPopup(auth, googleProvider);
-  await ensureUserProfile(cred.user);
-  return cred.user;
+export async function signInWithGoogle(): Promise<User | null> {
+  try {
+    const cred = await signInWithPopup(auth, googleProvider);
+    await ensureUserProfile(cred.user);
+    return cred.user;
+  } catch (error) {
+    const parsed = parseFirebaseAuthError(error);
+    if (parsed.isCancelled) {
+      return null;
+    }
+    throw new Error(parsed.userMessage);
+  }
 }
 
 export async function signOutUser(): Promise<void> {
@@ -362,7 +396,10 @@ export function subscribeToAllSponsorsAdmin(
       onUpdate(items);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, path);
+      console.warn('Firestore admin sponsors listener warning:', error?.message || error);
+      if (String(error?.message || '').toLowerCase().includes('permission')) {
+        handleFirestoreError(error, OperationType.LIST, path);
+      }
     }
   );
 }
@@ -435,10 +472,13 @@ export async function removeSponsorAd(user: User, sponsorId: string): Promise<vo
 }
 
 export function subscribeToWebAdSlots(
-  onUpdate: (slots: Record<WebAdSlotId, WebAdSlotConfig>) => void
+  onUpdate: (slots: Record<WebAdSlotId, WebAdSlotConfig>) => void,
+  isAdmin = false
 ): Unsubscribe {
   const path = 'ad_slots';
-  const q = query(collection(db, 'ad_slots'), where('isPublic', '==', true), limit(10));
+  const q = isAdmin
+    ? query(collection(db, 'ad_slots'), limit(10))
+    : query(collection(db, 'ad_slots'), where('isPublic', '==', true), limit(10));
   return onSnapshot(
     q,
     (snap) => {
@@ -452,13 +492,13 @@ export function subscribeToWebAdSlots(
         if (!id) continue;
         next[id] = {
           id,
-          label: String(d.label || DEFAULT_WEB_AD_SLOTS[id].label),
+          label: DEFAULT_WEB_AD_SLOTS[id].label,
           network: 'adsterra',
           publisherValidated: Boolean(d.publisherValidated),
           enabled: Boolean(d.enabled),
           zoneKey: String(d.zoneKey || ''),
           scriptUrl: String(d.scriptUrl || ''),
-          formatLabel: String(d.formatLabel || DEFAULT_WEB_AD_SLOTS[id].formatLabel),
+          formatLabel: DEFAULT_WEB_AD_SLOTS[id].formatLabel,
           updatedAt: mapTimestampToIso(d.updatedAt),
         };
       }
@@ -481,12 +521,13 @@ export async function saveWebAdSlotConfig(
     enabled: boolean;
     zoneKey: string;
     scriptUrl: string;
-  }
+  },
+  otherSlot?: Pick<WebAdSlotConfig, 'id' | 'zoneKey' | 'scriptUrl'> | null
 ): Promise<void> {
   if (!isAdminEmail(user.email, user.emailVerified)) {
     throw new Error('Action réservée à l’administrateur vérifié.');
   }
-  const validation = validateWebAdSlotDraft(input);
+  const validation = validateWebAdSlotDraft(input, otherSlot);
   if (!validation.valid || !validation.normalized) {
     throw new Error(validation.error || 'Configuration Adsterra invalide.');
   }

@@ -139,14 +139,14 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fermer les détails du match"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/8 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/8 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Scoreboard Hero */}
-        <div className="px-5 py-5 bg-gradient-to-b from-violet-950/25 to-transparent border-b border-white/8 shrink-0">
+        <div className="px-5 py-5 bg-gradient-to-b from-emerald-950/25 to-transparent border-b border-white/8 shrink-0">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
             {/* Home Club */}
             <div className="flex flex-col items-center text-center gap-2">
@@ -166,11 +166,11 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                 aria-pressed={homeFav}
                 className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   homeFav
-                    ? 'bg-violet-600/25 text-violet-200 border border-violet-500/40'
+                    ? 'bg-amber-500/15 text-amber-200 border border-amber-400/40'
                     : 'bg-white/5 text-zinc-400 hover:text-white border border-white/10'
                 }`}
               >
-                <Star className={`w-3.5 h-3.5 ${homeFav ? 'fill-violet-400 text-violet-400' : ''}`} />
+                <Star className={`w-3.5 h-3.5 ${homeFav ? 'fill-amber-400 text-amber-400' : ''}`} />
                 {homeFav ? 'Suivi' : 'Suivre'}
               </button>
             </div>
@@ -178,8 +178,8 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
             {/* Score Center */}
             <div className="flex flex-col items-center justify-center gap-1.5 min-w-[96px]">
               {currentMatch.status === 'live' && (
-                <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-violet-300">
-                  <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-300">
+                  <span className="w-2 h-2 rounded-full bg-[#CE1126] animate-pulse" aria-hidden="true" />
                   {currentMatch.minuteDisplay || 'Direct'}
                 </span>
               )}
@@ -196,12 +196,12 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
               {currentMatch.isPenalties &&
                 currentMatch.home.penaltyScore !== null &&
                 currentMatch.away.penaltyScore !== null && (
-                  <span className="text-xs font-mono text-violet-300 tabular-nums">
+                  <span className="text-xs font-mono text-amber-300 tabular-nums">
                     TAB : {currentMatch.home.penaltyScore} - {currentMatch.away.penaltyScore}
                   </span>
                 )}
               {currentMatch.isExtraTime && !currentMatch.isPenalties && (
-                <span className="text-xs text-violet-300">Après prolongations</span>
+                <span className="text-xs text-amber-300">Après prolongations</span>
               )}
             </div>
 
@@ -223,11 +223,11 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                 aria-pressed={awayFav}
                 className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   awayFav
-                    ? 'bg-violet-600/25 text-violet-200 border border-violet-500/40'
+                    ? 'bg-amber-500/15 text-amber-200 border border-amber-400/40'
                     : 'bg-white/5 text-zinc-400 hover:text-white border border-white/10'
                 }`}
               >
-                <Star className={`w-3.5 h-3.5 ${awayFav ? 'fill-violet-400 text-violet-400' : ''}`} />
+                <Star className={`w-3.5 h-3.5 ${awayFav ? 'fill-amber-400 text-amber-400' : ''}`} />
                 {awayFav ? 'Suivi' : 'Suivre'}
               </button>
             </div>
@@ -257,7 +257,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
               onClick={() => setActiveTab(t.id)}
               className={`min-h-[44px] px-1.5 sm:px-2 text-[11px] sm:text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
                 activeTab === t.id
-                  ? 'border-violet-500 text-white bg-violet-500/10'
+                  ? 'border-emerald-500 text-white bg-emerald-500/10'
                   : 'border-transparent text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -271,7 +271,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-3 text-zinc-400">
-              <RefreshCw className="w-6 h-6 animate-spin text-violet-400" />
+              <RefreshCw className="w-6 h-6 animate-spin text-emerald-400" />
               <p className="text-sm">Chargement des données officielles du match...</p>
             </div>
           ) : error ? (
@@ -281,7 +281,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
               <button
                 type="button"
                 onClick={loadDetail}
-                className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors"
+                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium transition-colors"
               >
                 Réessayer
               </button>
@@ -301,7 +301,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                     <ul className="divide-y divide-white/6">
                       {detail.events.map((ev) => (
                         <li key={ev.id} className="py-3 flex items-start gap-3">
-                          <span className="font-mono text-xs font-bold text-violet-300 w-10 pt-0.5 shrink-0 tabular-nums">
+                          <span className="font-mono text-xs font-bold text-amber-300 w-10 pt-0.5 shrink-0 tabular-nums">
                             {ev.minute || '·'}
                           </span>
                           <EventBadge type={ev.type} />
@@ -328,13 +328,13 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                     <div className="p-4 rounded-2xl bg-[#151520] border border-white/8 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                          <History className="w-4 h-4 text-violet-400" />
+                          <History className="w-4 h-4 text-emerald-400" />
                           Face-à-Face (Head-to-Head)
                         </h3>
                         <button
                           type="button"
                           onClick={() => setActiveTab('h2h')}
-                          className="text-xs font-medium text-violet-300 hover:text-violet-200 inline-flex items-center gap-1 transition-colors"
+                          className="text-xs font-medium text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1 transition-colors"
                         >
                           Voir l&apos;historique ({detail.h2h.matches.length})
                           <ChevronRight className="w-3.5 h-3.5" />
@@ -348,8 +348,8 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                       ) : (
                         <>
                           <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                            <div className="py-2 px-2 rounded-xl bg-violet-500/10 border border-violet-500/20">
-                              <span className="font-mono font-bold text-base text-violet-300 tabular-nums">
+                            <div className="py-2 px-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                              <span className="font-mono font-bold text-base text-emerald-300 tabular-nums">
                                 {detail.h2h.homeWins}
                               </span>
                               <p className="text-zinc-400 truncate mt-0.5">{currentMatch.home.shortName}</p>
@@ -361,7 +361,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                               <p className="text-zinc-400 mt-0.5">Nuls</p>
                             </div>
                             <div className="py-2 px-2 rounded-xl bg-white/5 border border-white/8">
-                              <span className="font-mono font-bold text-base text-white tabular-nums">
+                              <span className="font-mono font-bold text-base text-amber-300 tabular-nums">
                                 {detail.h2h.awayWins}
                               </span>
                               <p className="text-zinc-400 truncate mt-0.5">{currentMatch.away.shortName}</p>
@@ -417,11 +417,11 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                             </div>
                             <div className="h-2 rounded-full bg-white/8 overflow-hidden flex gap-0.5">
                               <div
-                                className="bg-violet-500 h-full transition-all duration-300"
+                                className="bg-[#14B53A] h-full transition-all duration-300"
                                 style={{ width: `${homePct}%` }}
                               />
                               <div
-                                className="bg-zinc-500 h-full transition-all duration-300"
+                                className="bg-amber-400/80 h-full transition-all duration-300"
                                 style={{ width: `${awayPct}%` }}
                               />
                             </div>
@@ -457,7 +457,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                                     <td className="py-2 px-2 text-zinc-400 whitespace-nowrap">
                                       {ps.teamName}
                                     </td>
-                                    <td className="py-2 px-2 text-center font-mono text-violet-300 tabular-nums">
+                                    <td className="py-2 px-2 text-center font-mono text-emerald-300 tabular-nums">
                                       {ps.goals ?? '—'}
                                     </td>
                                     <td className="py-2 px-2 text-center font-mono text-zinc-200 tabular-nums">
@@ -523,7 +523,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                   <div className="space-y-5">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
-                        <History className="w-4 h-4 text-violet-400" />
+                        <History className="w-4 h-4 text-emerald-400" />
                         Face-à-Face (Confrontations directes)
                       </h3>
                       <span className="text-xs font-mono text-zinc-400 tabular-nums">
@@ -534,7 +534,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                     <div className="p-4 rounded-2xl bg-[#151520] border border-white/8 space-y-4">
                       <div className="grid grid-cols-3 gap-3 text-center">
                         <div>
-                          <p className="text-2xl font-display font-bold text-violet-300 tabular-nums">
+                          <p className="text-2xl font-display font-bold text-emerald-300 tabular-nums">
                             {detail.h2h.homeWins}
                           </p>
                           <p className="text-xs text-zinc-400 truncate">Victoires · {currentMatch.home.shortName}</p>
@@ -546,7 +546,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                           <p className="text-xs text-zinc-400">Matchs nuls</p>
                         </div>
                         <div>
-                          <p className="text-2xl font-display font-bold text-white tabular-nums">
+                          <p className="text-2xl font-display font-bold text-amber-300 tabular-nums">
                             {detail.h2h.awayWins}
                           </p>
                           <p className="text-xs text-zinc-400 truncate">Victoires · {currentMatch.away.shortName}</p>
@@ -556,17 +556,17 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                       {totalH2H > 0 && (
                         <>
                           <div className="h-2 rounded-full bg-white/8 overflow-hidden flex gap-0.5">
-                            <div className="bg-violet-500 h-full" style={{ width: `${homePct}%` }} />
+                            <div className="bg-[#14B53A] h-full" style={{ width: `${homePct}%` }} />
                             <div className="bg-zinc-500 h-full" style={{ width: `${drawPct}%` }} />
-                            <div className="bg-zinc-200 h-full" style={{ width: `${awayPct}%` }} />
+                            <div className="bg-[#FCD116] h-full" style={{ width: `${awayPct}%` }} />
                           </div>
                           {typeof detail.h2h.homeGoals === 'number' && typeof detail.h2h.awayGoals === 'number' && (
                             <div className="flex items-center justify-between text-xs text-zinc-400 pt-1 border-t border-white/6">
                               <span>
-                                Buts inscrits : <strong className="text-violet-300 font-mono tabular-nums">{detail.h2h.homeGoals}</strong> ({currentMatch.home.shortName})
+                                Buts inscrits : <strong className="text-emerald-300 font-mono tabular-nums">{detail.h2h.homeGoals}</strong> ({currentMatch.home.shortName})
                               </span>
                               <span>
-                                <strong className="text-white font-mono tabular-nums">{detail.h2h.awayGoals}</strong> ({currentMatch.away.shortName})
+                                <strong className="text-amber-300 font-mono tabular-nums">{detail.h2h.awayGoals}</strong> ({currentMatch.away.shortName})
                               </span>
                             </div>
                           )}
@@ -622,7 +622,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
-                      <ArrowRightLeft className="w-4 h-4 text-violet-400" />
+                      <ArrowRightLeft className="w-4 h-4 text-emerald-400" />
                       Rumeurs &amp; Officialisations de Transferts
                     </h3>
                     <p className="text-xs text-zinc-400 mt-0.5">
@@ -646,8 +646,8 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                       onClick={() => setTransferFilter(f.id)}
                       className={`min-h-[36px] px-3 py-1 rounded-xl text-xs font-medium transition-colors whitespace-nowrap ${
                         transferFilter === f.id
-                          ? 'bg-violet-600 text-white'
-                          : 'bg-[#151520] border border-white/10 text-zinc-300 hover:border-violet-500/40'
+                          ? 'bg-emerald-700 text-white'
+                          : 'bg-[#151520] border border-white/10 text-zinc-300 hover:border-emerald-500/40'
                       }`}
                     >
                       {f.label}
@@ -657,7 +657,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
 
                 {transfersLoading ? (
                   <div className="py-10 flex flex-col items-center justify-center gap-3 text-zinc-400">
-                    <RefreshCw className="w-5 h-5 animate-spin text-violet-400" />
+                    <RefreshCw className="w-5 h-5 animate-spin text-emerald-400" />
                     <p className="text-sm">Recherche des derniers mouvements et rumeurs mercato...</p>
                   </div>
                 ) : transfersError ? (
@@ -667,14 +667,14 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                     <button
                       type="button"
                       onClick={loadTransfers}
-                      className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium"
+                      className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium"
                     >
                       Réessayer
                     </button>
                   </div>
                 ) : filteredItems.length === 0 ? (
                   <div className="p-8 rounded-2xl bg-[#151520] border border-white/8 text-center space-y-2">
-                    <ArrowRightLeft className="w-6 h-6 text-violet-400 mx-auto" />
+                    <ArrowRightLeft className="w-6 h-6 text-emerald-400 mx-auto" />
                     <p className="text-sm font-medium text-white">
                       Aucune actualité mercato récente trouvée
                     </p>
@@ -687,7 +687,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                     {filteredItems.map((item) => (
                       <li
                         key={item.id}
-                        className="p-4 rounded-2xl bg-[#151520] border border-white/8 hover:border-violet-500/35 transition-colors space-y-2"
+                        className="p-4 rounded-2xl bg-[#151520] border border-white/8 hover:border-emerald-500/35 transition-colors space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div className="flex items-center gap-2">
@@ -695,7 +695,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                               className={`px-2 py-0.5 rounded-md font-semibold ${
                                 item.status === 'official'
                                   ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                                  : 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
+                                  : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                               }`}
                             >
                               {item.status === 'official' ? 'Officialisé' : 'Rumeur'}
@@ -724,7 +724,7 @@ export const MatchDetailModal: React.FC<MatchDetailModalProps> = ({
                               href={item.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-violet-400 hover:text-violet-300 font-medium"
+                              className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium"
                             >
                               Lire la source
                               <ExternalLink className="w-3 h-3" />
@@ -748,7 +748,7 @@ const EventBadge: React.FC<{ type: MatchDetailResponse['events'][number]['type']
   if (type === 'goal' || type === 'penalty-goal' || type === 'own-goal') {
     return (
       <span
-        className="w-6 h-6 rounded-full bg-violet-500/20 border border-violet-400/50 text-violet-200 flex items-center justify-center text-[11px] font-bold shrink-0"
+        className="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 flex items-center justify-center text-[11px] font-bold shrink-0"
         title="But"
       >
         ⚽
@@ -795,7 +795,7 @@ const LineupColumn: React.FC<{ title: string; lineup: TeamLineup | null }> = ({ 
       <div className="flex items-center justify-between border-b border-white/8 pb-2">
         <h4 className="text-sm font-semibold text-white">{title}</h4>
         {lineup.formation && (
-          <span className="font-mono text-xs font-bold text-violet-300">
+          <span className="font-mono text-xs font-bold text-amber-300">
             {lineup.formation}
           </span>
         )}
@@ -810,7 +810,7 @@ const LineupColumn: React.FC<{ title: string; lineup: TeamLineup | null }> = ({ 
               className="flex items-center justify-between gap-2 text-sm py-1 border-b border-white/4 last:border-none"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="font-mono text-xs text-violet-300 w-6 tabular-nums shrink-0">
+                <span className="font-mono text-xs text-emerald-300 w-6 tabular-nums shrink-0">
                   {p.jersey || '-'}
                 </span>
                 <span className="text-zinc-100 truncate">{p.name}</span>
@@ -874,9 +874,9 @@ const TacticalSummarySection: React.FC<{
 
   return (
     <div className="mt-6 pt-5 border-t border-white/10">
-      <div className="p-4 rounded-2xl bg-violet-950/20 border border-violet-500/25 space-y-3">
+      <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-500/25 space-y-3">
         <h4 className="text-sm font-semibold text-white flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-violet-400" />
+          <Sparkles className="w-4 h-4 text-amber-400" />
           Synthèse Tactique
         </h4>
         <div className="grid grid-cols-2 gap-3 text-xs">
@@ -890,7 +890,7 @@ const TacticalSummarySection: React.FC<{
           </div>
           <div className="p-3 rounded-xl bg-black/30 border border-white/6 space-y-1">
             <p className="text-zinc-400">Domination territoriale</p>
-            <p className="font-medium text-violet-200">
+            <p className="font-medium text-emerald-200">
               {poss
                 ? poss.homeNumeric >= poss.awayNumeric
                   ? `${homeName} (${poss.homeValue})`

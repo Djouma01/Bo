@@ -90,6 +90,13 @@ import {
   toggleSponsorAdActive,
 } from './lib/firebase';
 
+import {
+  BRAND_LOGO_SRC,
+  BRAND_NAME,
+  BRAND_SLOGAN,
+  STADIUM_FALLBACK_SRC,
+} from './lib/brand';
+
 export type NavSection =
   | 'home'
   | 'live'
@@ -103,9 +110,6 @@ export type NavSection =
   | 'teams'
   | 'players'
   | 'notifications';
-
-const LOGO_SRC = '/src/assets/images/djouma_foot_logo_1795516990634.jpg';
-const STADIUM_FALLBACK_SRC = '/src/assets/images/stadium_violet_night_1795516993057.jpg';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavSection>('home');
@@ -455,9 +459,12 @@ export default function App() {
 
   // Real-time Firestore listeners for Web Adsterra slots and Sponsors ("Nos partenaires")
   useEffect(() => {
-    const unsubSlots = subscribeToWebAdSlots(setWebAdSlots);
+    const isAdmin = Boolean(
+      firebaseUser && isAdminEmail(firebaseUser.email, firebaseUser.emailVerified)
+    );
+    const unsubSlots = subscribeToWebAdSlots(setWebAdSlots, isAdmin);
     return () => unsubSlots();
-  }, []);
+  }, [firebaseUser]);
 
   useEffect(() => {
     if (firebaseUser && isAdminEmail(firebaseUser.email, firebaseUser.emailVerified)) {
@@ -603,20 +610,21 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#09090E] text-[#F8FAFC] flex flex-col pb-20 md:pb-10 overflow-x-hidden">
       {/* Top Bar Contract: Strict 3 zones (Brand - 5 links - Primary Action) */}
-      <header className="sticky top-0 z-30 h-14 md:h-16 bg-[#09090E]/92 backdrop-blur-md border-b border-white/8">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
+      <header className="sticky top-0 z-30 h-14 md:h-16 bg-[#09090E]/92 backdrop-blur-md border-b border-white/8 flex flex-col">
+        <div className="h-[2px] w-full bg-gradient-to-r from-[#14B53A] via-[#FCD116] to-[#CE1126] shrink-0" />
+        <div className="max-w-7xl mx-auto w-full flex-1 px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-8">
           <button
             type="button"
             onClick={() => handleNavChange('home')}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-lg"
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg"
           >
             <img
-              src={LOGO_SRC}
-              alt="Logo DJOUMA FOOT LIVE"
-              className="w-8 h-8 rounded-lg object-cover border border-violet-500/40"
+              src={BRAND_LOGO_SRC}
+              alt={`Logo ${BRAND_NAME}`}
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-cover border border-emerald-500/40"
             />
             <span className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white">
-              DJOUMA FOOT LIVE
+              {BRAND_NAME}
             </span>
           </button>
 
@@ -629,18 +637,18 @@ export default function App() {
                   type="button"
                   onClick={() => handleNavChange(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded ${
+                  className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded ${
                     active ? 'text-white' : 'text-zinc-400 hover:text-zinc-100'
                   }`}
                 >
                   {item.label}
                   {item.id === 'live' && liveMatchesAll.length > 0 && (
-                    <span className="ml-1.5 font-mono text-xs text-violet-400 tabular-nums">
+                    <span className="ml-1.5 font-mono text-xs text-emerald-400 tabular-nums">
                       ({liveMatchesAll.length})
                     </span>
                   )}
                   {active && (
-                    <span className="absolute left-0 right-0 -bottom-[1px] h-0.5 bg-violet-500 rounded-full" />
+                    <span className="absolute left-0 right-0 -bottom-[1px] h-0.5 bg-emerald-500 rounded-full" />
                   )}
                 </button>
               );
@@ -652,7 +660,7 @@ export default function App() {
               type="button"
               onClick={() => setShowAboutModal(true)}
               aria-label="Ouvrir les alertes et à propos"
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
               <Bell className="w-4 h-4" />
               <span className="hidden sm:inline">Alertes &amp; À propos</span>
@@ -679,10 +687,10 @@ export default function App() {
             <div
               key={alert.id}
               role="status"
-              className="pointer-events-auto rounded-2xl bg-[#161624] border border-violet-500/50 p-3.5 shadow-xl flex items-start justify-between gap-3"
+              className="pointer-events-auto rounded-2xl bg-[#161624] border border-emerald-500/50 p-3.5 shadow-xl flex items-start justify-between gap-3"
             >
               <div className="min-w-0">
-                <p className="text-xs font-bold text-violet-300">{alert.title}</p>
+                <p className="text-xs font-bold text-emerald-300">{alert.title}</p>
                 <p className="text-sm text-white mt-0.5">{alert.body}</p>
               </div>
               <button
@@ -716,8 +724,8 @@ export default function App() {
                 aria-current={active ? 'page' : undefined}
                 className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                   active
-                    ? 'bg-violet-600 text-white'
-                    : 'bg-[#12121A] border border-white/8 text-zinc-300 hover:border-violet-500/40 hover:text-white'
+                    ? 'bg-emerald-700 text-white'
+                    : 'bg-[#12121A] border border-white/8 text-zinc-300 hover:border-emerald-500/40 hover:text-white'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -734,7 +742,7 @@ export default function App() {
             <button
               type="button"
               onClick={install}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/6 hover:bg-white/10 text-xs font-medium text-violet-300 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/6 hover:bg-white/10 text-xs font-medium text-emerald-300 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
               Installer Android
@@ -778,8 +786,8 @@ export default function App() {
                       onClick={() => setSelectedDate(d.ymd)}
                       className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
                         selectedDate === d.ymd
-                          ? 'bg-violet-600 text-white'
-                          : 'bg-[#12121A] border border-white/10 text-zinc-300 hover:border-violet-500/40'
+                          ? 'bg-emerald-700 text-white'
+                          : 'bg-[#12121A] border border-white/10 text-zinc-300 hover:border-emerald-500/40'
                       }`}
                     >
                       {d.label}
@@ -793,7 +801,7 @@ export default function App() {
                       value={selectedDate}
                       onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
                       aria-label="Sélectionner une date"
-                      className="min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl bg-[#12121A] border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-violet-500"
+                      className="min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl bg-[#12121A] border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-emerald-500"
                     />
                   </label>
                 </div>
@@ -808,7 +816,7 @@ export default function App() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Rechercher un club ou une ligue..."
                     aria-label="Rechercher un club ou une ligue"
-                    className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#12121A] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-violet-500"
+                    className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#12121A] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
@@ -816,7 +824,7 @@ export default function App() {
                   value={selectedCompetitionFilter}
                   onChange={(e) => setSelectedCompetitionFilter(e.target.value)}
                   aria-label="Filtrer par compétition"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#12121A] border border-white/10 text-sm text-zinc-100 focus:outline-none focus:border-violet-500"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#12121A] border border-white/10 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500"
                 >
                   <option value="all">Toutes les compétitions ({availableCompetitions.length})</option>
                   {availableCompetitions.map((c) => (
@@ -830,7 +838,7 @@ export default function App() {
                   value={selectedCountryFilter}
                   onChange={(e) => setSelectedCountryFilter(e.target.value)}
                   aria-label="Filtrer par pays ou zone"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#12121A] border border-white/10 text-sm text-zinc-100 focus:outline-none focus:border-violet-500"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#12121A] border border-white/10 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500"
                 >
                   <option value="all">Tous les pays / zones</option>
                   {availableCountries.map((country) => (
@@ -855,7 +863,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => fetchMatches(false)}
-                  className="min-h-[44px] px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium"
+                  className="min-h-[44px] px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium"
                 >
                   Réessayer
                 </button>
@@ -942,7 +950,7 @@ export default function App() {
                 <section className="space-y-4 pt-4 border-t border-white/8">
                   <div className="flex items-center justify-between">
                     <h2 className="text-base font-semibold text-white flex items-center gap-2">
-                      <Newspaper className="w-4 h-4 text-violet-400" />
+                      <Newspaper className="w-4 h-4 text-emerald-400" />
                       Dernières actualités football
                     </h2>
                   </div>
@@ -996,15 +1004,15 @@ export default function App() {
 
             {liveMatchesAll.length === 0 ? (
               <div className="p-8 rounded-2xl bg-[#12121A] border border-white/8 text-center space-y-3">
-                <Radio className="w-8 h-8 text-violet-400 mx-auto" />
+                <Radio className="w-8 h-8 text-emerald-400 mx-auto" />
                 <h2 className="text-lg font-semibold text-white">Aucun match en direct en ce moment</h2>
                 <p className="text-sm text-zinc-400 max-w-md mx-auto">
-                  DJOUMA FOOT LIVE affiche uniquement les matchs officiels actuellement en cours. Consultez le calendrier ou tous les matchs du jour.
+                  {BRAND_NAME} affiche uniquement les matchs officiels actuellement en cours. Consultez le calendrier ou tous les matchs du jour.
                 </p>
                 <button
                   type="button"
                   onClick={() => handleNavChange('schedule')}
-                  className="min-h-[44px] px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium"
+                  className="min-h-[44px] px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium"
                 >
                   Voir le calendrier
                 </button>
@@ -1052,7 +1060,7 @@ export default function App() {
                     onClick={() => setAllMatchesStatusFilter(st.id)}
                     className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                       allMatchesStatusFilter === st.id
-                        ? 'bg-violet-600 text-white'
+                        ? 'bg-emerald-700 text-white'
                         : 'bg-[#12121A] border border-white/10 text-zinc-300'
                     }`}
                   >
@@ -1143,7 +1151,7 @@ export default function App() {
                     onClick={() => setSelectedDate(d.ymd)}
                     className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold ${
                       selectedDate === d.ymd
-                        ? 'bg-violet-600 text-white'
+                        ? 'bg-emerald-700 text-white'
                         : 'bg-[#12121A] border border-white/10 text-zinc-300'
                     }`}
                   >
@@ -1189,7 +1197,7 @@ export default function App() {
                 value={standingsActiveComp?.id || ''}
                 onChange={(e) => setStandingsPickerCompId(e.target.value)}
                 aria-label="Choisir une compétition pour le classement"
-                className="min-h-[44px] px-3.5 rounded-xl bg-[#09090E] border border-white/10 text-sm text-white focus:outline-none focus:border-violet-500"
+                className="min-h-[44px] px-3.5 rounded-xl bg-[#09090E] border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500"
               >
                 {availableCompetitions
                   .filter((c) => c.hasStandings)
@@ -1237,7 +1245,7 @@ export default function App() {
                     onClick={() => setSelectedDate(d.ymd)}
                     className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold ${
                       selectedDate === d.ymd
-                        ? 'bg-violet-600 text-white'
+                        ? 'bg-emerald-700 text-white'
                         : 'bg-[#12121A] border border-white/10 text-zinc-300'
                     }`}
                   >
@@ -1312,7 +1320,7 @@ export default function App() {
             onSignInGoogle={async () => {
               setAuthLoading(true);
               try {
-                await signInWithGoogle();
+                return await signInWithGoogle();
               } finally {
                 setAuthLoading(false);
               }
@@ -1336,7 +1344,7 @@ export default function App() {
                 id: `test-${Date.now()}`,
                 matchId: 'test',
                 kind: 'goal',
-                title: 'Alerte DJOUMA FOOT LIVE',
+                title: `Alerte ${BRAND_NAME}`,
                 body: 'Les notifications en direct (buts, cartons, coups d’envoi) sont actives.',
                 timestamp: new Date().toISOString(),
               })
@@ -1352,13 +1360,13 @@ export default function App() {
 
       {/* Footer Attribution */}
       <footer className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-10 pb-4 text-xs text-zinc-500 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-white/6 mt-12">
-        <span>DJOUMA FOOT LIVE · Créée par Djouma Coulibaly.</span>
+        <span>{BRAND_NAME} · {BRAND_SLOGAN} — Créée par Djouma Coulibaly.</span>
         <div className="flex items-center gap-4 flex-wrap justify-center">
           <span>Résultats &amp; statistiques sportives officielles · Zéro pari sportif.</span>
           <button
             type="button"
             onClick={() => setShowAdminModal(true)}
-            className="text-zinc-400 hover:text-violet-300 underline underline-offset-4 transition-colors"
+            className="text-zinc-400 hover:text-emerald-300 underline underline-offset-4 transition-colors"
           >
             Administration sponsors
           </button>
@@ -1387,7 +1395,7 @@ export default function App() {
               onClick={() => handleNavChange(item.id)}
               aria-current={active ? 'page' : undefined}
               className={`h-full min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
-                active ? 'text-violet-400' : 'text-zinc-400 hover:text-zinc-200'
+                active ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <Icon className="w-5 h-5" />
@@ -1401,7 +1409,7 @@ export default function App() {
           onClick={() => setShowMobileMenuSheet(true)}
           aria-label="Afficher toutes les 12 rubriques"
           className={`h-full min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
-            showMobileMenuSheet ? 'text-violet-400' : 'text-zinc-400 hover:text-zinc-200'
+            showMobileMenuSheet ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
           <Grid className="w-5 h-5" />
@@ -1440,7 +1448,7 @@ export default function App() {
                     onClick={() => handleNavChange(sec.id)}
                     className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl text-left text-xs font-semibold flex items-center gap-2.5 border transition-colors ${
                       active
-                        ? 'bg-violet-600 border-violet-500 text-white'
+                        ? 'bg-emerald-700 border-emerald-500 text-white'
                         : 'bg-[#151520] border-white/8 text-zinc-200'
                     }`}
                   >
@@ -1478,7 +1486,7 @@ export default function App() {
               id: `test-${Date.now()}`,
               matchId: 'test',
               kind: 'goal',
-              title: 'Alerte DJOUMA FOOT LIVE',
+              title: `Alerte ${BRAND_NAME}`,
               body: 'Les notifications en direct (buts, cartons rouges, coups d’envoi) sont opérationnelles.',
               timestamp: new Date().toISOString(),
             })
@@ -1498,7 +1506,7 @@ export default function App() {
           onSignInGoogle={async () => {
             setAuthLoading(true);
             try {
-              await signInWithGoogle();
+              return await signInWithGoogle();
             } finally {
               setAuthLoading(false);
             }
@@ -1527,7 +1535,9 @@ export default function App() {
           }}
           onSaveWebAdSlot={async (input) => {
             if (!firebaseUser) throw new Error('Connexion administrateur requise.');
-            await saveWebAdSlotConfig(firebaseUser, input);
+            const otherSlot =
+              input.id === 'home_banner' ? webAdSlots.news_inline : webAdSlots.home_banner;
+            await saveWebAdSlotConfig(firebaseUser, input, otherSlot);
           }}
         />
       )}
@@ -1539,7 +1549,7 @@ const NewsCard: React.FC<{ article: NewsArticle }> = ({ article }) => {
   const [imgSrc, setImgSrc] = useState(article.imageUrl || STADIUM_FALLBACK_SRC);
 
   return (
-    <article className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-violet-500/35 overflow-hidden flex flex-col transition-colors">
+    <article className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-emerald-500/35 overflow-hidden flex flex-col transition-colors">
       <div className="aspect-[16/9] w-full bg-zinc-900 overflow-hidden">
         <img
           src={imgSrc}
@@ -1572,7 +1582,7 @@ const NewsCard: React.FC<{ article: NewsArticle }> = ({ article }) => {
             href={article.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-violet-400 hover:text-violet-300 font-medium"
+            className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-medium"
           >
             Lire la source
             <ExternalLink className="w-3.5 h-3.5" />

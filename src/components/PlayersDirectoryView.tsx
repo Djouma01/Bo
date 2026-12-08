@@ -125,7 +125,7 @@ export const PlayersDirectoryView: React.FC<PlayersDirectoryViewProps> = ({
                 onClearInitialPlayer?.();
               }}
               aria-label="Retour à la liste des joueurs"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#12121A] border border-white/10 text-zinc-200 hover:border-violet-500/40 shrink-0"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#12121A] border border-white/10 text-zinc-200 hover:border-emerald-500/40 shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -145,16 +145,16 @@ export const PlayersDirectoryView: React.FC<PlayersDirectoryViewProps> = ({
             type="button"
             onClick={() => openStatsModal(selectedPlayer)}
             aria-label={`Statistiques saisonnières de ${selectedPlayer.name}`}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#12121A] border border-white/10 hover:border-violet-500/40 text-xs sm:text-sm font-medium text-zinc-200 hover:text-white inline-flex items-center gap-2 shrink-0 transition-colors"
+            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#12121A] border border-white/10 hover:border-emerald-500/40 text-xs sm:text-sm font-medium text-zinc-200 hover:text-white inline-flex items-center gap-2 shrink-0 transition-colors"
           >
-            <Info className="w-4 h-4 text-violet-400" aria-hidden="true" />
+            <Info className="w-4 h-4 text-emerald-400" aria-hidden="true" />
             <span className="hidden sm:inline">Détails saison</span>
           </button>
         </div>
 
         {profileLoading ? (
           <div className="py-10 flex flex-col items-center gap-3 text-zinc-400">
-            <RefreshCw className="w-6 h-6 animate-spin text-violet-400" />
+            <RefreshCw className="w-6 h-6 animate-spin text-emerald-400" />
             <p className="text-sm">Chargement de la fiche joueur...</p>
           </div>
         ) : st ? (
@@ -168,7 +168,7 @@ export const PlayersDirectoryView: React.FC<PlayersDirectoryViewProps> = ({
             {typeof st.goals === 'number' && (
               <div className="p-4 rounded-2xl bg-[#12121A] border border-white/8">
                 <p className="text-xs text-zinc-400">Buts</p>
-                <p className="text-2xl font-display font-bold text-violet-300 tabular-nums mt-1">{st.goals}</p>
+                <p className="text-2xl font-display font-bold text-amber-300 tabular-nums mt-1">{st.goals}</p>
               </div>
             )}
             {typeof st.assists === 'number' && (
@@ -228,18 +228,18 @@ export const PlayersDirectoryView: React.FC<PlayersDirectoryViewProps> = ({
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Rechercher un joueur, poste ou club..."
           aria-label="Rechercher un joueur"
-          className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#12121A] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-violet-500"
+          className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#12121A] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500"
         />
       </div>
 
       {loading ? (
         <div className="py-12 flex flex-col items-center justify-center gap-3 text-zinc-400">
-          <RefreshCw className="w-6 h-6 animate-spin text-violet-400" />
+          <RefreshCw className="w-6 h-6 animate-spin text-emerald-400" />
           <p className="text-sm">Chargement des effectifs officiels des matchs du jour...</p>
         </div>
       ) : filteredPlayers.length === 0 ? (
         <div className="p-8 rounded-2xl bg-[#12121A] border border-white/8 text-center space-y-2">
-          <User className="w-8 h-8 text-violet-400 mx-auto" />
+          <User className="w-8 h-8 text-emerald-400 mx-auto" />
           <p className="text-sm text-zinc-300">
             Aucun joueur trouvé. Ouvrez un club dans la rubrique « Équipes » ou sélectionnez une date avec des matchs actifs.
           </p>
@@ -249,14 +249,14 @@ export const PlayersDirectoryView: React.FC<PlayersDirectoryViewProps> = ({
           {filteredPlayers.slice(0, 60).map((p) => (
             <div
               key={`${p.id}-${p.teamId}`}
-              className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-violet-500/40 p-4 flex items-center justify-between gap-2 transition-colors"
+              className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-emerald-500/40 p-4 flex items-center justify-between gap-2 transition-colors"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1 min-w-0">
                   <button
                     type="button"
                     onClick={() => openPlayer(p)}
-                    className="text-sm font-semibold text-white hover:text-violet-300 truncate text-left transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                    className="text-sm font-semibold text-white hover:text-emerald-300 truncate text-left transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                   >
                     {p.name}
                   </button>
@@ -266,7 +266,7 @@ export const PlayersDirectoryView: React.FC<PlayersDirectoryViewProps> = ({
                     aria-label={`Statistiques saisonnières de ${p.name}`}
                     title={`Statistiques saisonnières de ${p.name}`}
                     data-testid={`player-info-btn-${p.id}`}
-                    className="shrink-0 min-h-[36px] min-w-[36px] -my-1.5 flex items-center justify-center rounded-lg text-zinc-400 hover:text-violet-300 hover:bg-violet-500/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                    className="shrink-0 min-h-[36px] min-w-[36px] -my-1.5 flex items-center justify-center rounded-lg text-zinc-400 hover:text-emerald-300 hover:bg-emerald-500/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                   >
                     <Info className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -276,7 +276,7 @@ export const PlayersDirectoryView: React.FC<PlayersDirectoryViewProps> = ({
                 </p>
               </div>
               {p.jersey && (
-                <span className="font-mono text-xs font-bold text-violet-300 shrink-0 tabular-nums">
+                <span className="font-mono text-xs font-bold text-amber-300 shrink-0 tabular-nums">
                   #{p.jersey}
                 </span>
               )}

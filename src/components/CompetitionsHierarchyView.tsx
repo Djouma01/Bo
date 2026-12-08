@@ -111,13 +111,13 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
         </div>
 
         {!sportradarConfigured && (
-          <div className="p-4 rounded-2xl bg-[#12121A] border border-violet-500/25 flex items-start gap-3 text-xs text-zinc-300">
-            <ShieldAlert className="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-2xl bg-[#12121A] border border-emerald-500/25 flex items-start gap-3 text-xs text-zinc-300">
+            <ShieldAlert className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-white">Extension Sportradar Soccer v4 prête</p>
               <p className="text-zinc-400 mt-0.5">
                 {availableCompetitions.length} compétitions sont actives immédiatement. Ajoutez{' '}
-                <code className="text-violet-300">SPORTRADAR_API_KEY</code> dans les secrets serveur &amp; Firebase Secret Manager pour débloquer automatiquement toutes les divisions inférieures mondiales (Série C/D Brésil, divisions 3+ européennes, Saudi First Division, USL, First League russe...).
+                <code className="text-amber-300">SPORTRADAR_API_KEY</code> dans les secrets serveur &amp; Firebase Secret Manager pour débloquer automatiquement toutes les divisions inférieures mondiales (Série C/D Brésil, divisions 3+ européennes, Saudi First Division, USL, First League russe...).
               </p>
             </div>
           </div>
@@ -130,7 +130,7 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
             return (
               <section key={reg.id} className="space-y-3">
                 <h2 className="text-sm font-semibold text-zinc-300 flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-violet-400" />
+                  <Globe className="w-4 h-4 text-emerald-400" />
                   {reg.label}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -139,7 +139,7 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
                       key={cg.country}
                       type="button"
                       onClick={() => onSelectCountryToCompetitions(cg.country)}
-                      className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-violet-500/45 p-4 text-left flex items-center justify-between gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                      className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-emerald-500/45 p-4 text-left flex items-center justify-between gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                     >
                       <div className="min-w-0">
                         <p className="text-base font-semibold text-white truncate">{cg.country}</p>
@@ -189,7 +189,7 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
                 setSelectedDivisionFilter('all');
                 setSelectedCompetitionId('');
               }}
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#09090E] border border-white/10 text-sm text-white focus:outline-none focus:border-violet-500"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#09090E] border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500"
             >
               {groupedCountries.map((cg) => (
                 <option key={cg.country} value={cg.country}>
@@ -210,7 +210,7 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
                 setSelectedDivisionFilter(e.target.value);
                 setSelectedCompetitionId('');
               }}
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#09090E] border border-white/10 text-sm text-white focus:outline-none focus:border-violet-500"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#09090E] border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500"
             >
               <option value="all">Toutes les divisions ({countryCompetitions.length})</option>
               {divisionLabels.map((div) => (
@@ -230,7 +230,7 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
                 id="select-competition-step"
                 value={activePickedComp?.id || ''}
                 onChange={(e) => setSelectedCompetitionId(e.target.value)}
-                className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-[#09090E] border border-white/10 text-sm text-white focus:outline-none focus:border-violet-500"
+                className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-[#09090E] border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500"
               >
                 {filteredCountryComps.map((comp) => (
                   <option key={comp.id} value={comp.id}>
@@ -242,7 +242,7 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
                 <button
                   type="button"
                   onClick={() => onSelectCompetition(activePickedComp)}
-                  className="min-h-[44px] px-4 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors"
+                  className="min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors"
                 >
                   Ouvrir
                 </button>
@@ -255,7 +255,7 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
       {/* Catalogue complet filtré pour le pays sélectionné */}
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-zinc-300 flex items-center gap-2">
-          <Layers className="w-4 h-4 text-violet-400" />
+          <Layers className="w-4 h-4 text-emerald-400" />
           Compétitions disponibles — {effectiveCountry} ({filteredCountryComps.length})
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -264,7 +264,7 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
             return (
               <div
                 key={comp.id}
-                className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-violet-500/40 p-4 flex items-center justify-between gap-3 transition-colors"
+                className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-emerald-500/40 p-4 flex items-center justify-between gap-3 transition-colors"
               >
                 <button
                   type="button"
@@ -279,8 +279,8 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
                       className="w-9 h-9 object-contain rounded-lg bg-white/5 p-1 shrink-0"
                     />
                   ) : (
-                    <div className="w-9 h-9 rounded-lg bg-violet-600/20 border border-violet-500/30 flex items-center justify-center shrink-0">
-                      <Trophy className="w-4 h-4 text-violet-300" />
+                    <div className="w-9 h-9 rounded-lg bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                      <Trophy className="w-4 h-4 text-amber-300" />
                     </div>
                   )}
                   <div className="min-w-0">
@@ -297,10 +297,10 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
                   aria-label={isFav ? `Retirer ${comp.name} des favoris` : `Suivre ${comp.name}`}
                   aria-pressed={isFav}
                   className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors ${
-                    isFav ? 'text-violet-400' : 'text-zinc-500 hover:text-zinc-200'
+                    isFav ? 'text-amber-400' : 'text-zinc-500 hover:text-zinc-200'
                   }`}
                 >
-                  <Star className={`w-4 h-4 ${isFav ? 'fill-violet-400' : ''}`} />
+                  <Star className={`w-4 h-4 ${isFav ? 'fill-amber-400' : ''}`} />
                 </button>
               </div>
             );
@@ -319,7 +319,7 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
             return (
               <div
                 key={`all-${comp.id}`}
-                className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-violet-500/35 p-3.5 flex items-center justify-between gap-2 transition-colors"
+                className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-emerald-500/35 p-3.5 flex items-center justify-between gap-2 transition-colors"
               >
                 <button
                   type="button"
@@ -336,10 +336,10 @@ export const CompetitionsHierarchyView: React.FC<CompetitionsHierarchyViewProps>
                   onClick={() => onToggleFavoriteCompetition(comp.id)}
                   aria-label={isFav ? `Retirer ${comp.name} des favoris` : `Suivre ${comp.name}`}
                   className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl ${
-                    isFav ? 'text-violet-400' : 'text-zinc-500 hover:text-zinc-200'
+                    isFav ? 'text-amber-400' : 'text-zinc-500 hover:text-zinc-200'
                   }`}
                 >
-                  <Star className={`w-4 h-4 ${isFav ? 'fill-violet-400' : ''}`} />
+                  <Star className={`w-4 h-4 ${isFav ? 'fill-amber-400' : ''}`} />
                 </button>
               </div>
             );

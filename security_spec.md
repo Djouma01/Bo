@@ -1,12 +1,12 @@
-# Security Specification — DJOUMA FOOT LIVE Firestore Rules
+# Security Specification — MALI SCORE Firestore Rules
 
 ## 1. Data Invariants
 1. `users/{userId}` can only be read, created, or updated by `request.auth.uid == userId` with a verified email (`email_verified == true`), and `uid`/`createdAt` are immutable after creation.
 2. `users/{userId}/preferences/{prefId}` requires the parent `users/{userId}` document to exist (Master Gate), is readable/writable strictly by the owner, and caps `favoriteClubIds` and `favoriteCompetitionIds` arrays at 50 items max.
 3. `live_cache/{cacheId}` and `competitions_catalog/{competitionId}` are public read-only sports feeds (`write: if false` for all clients; written exclusively by trusted Firebase Cloud Functions / Admin SDK).
 4. `test/connection` allows single-document `get` only for SDK health verification and forbids all writes/lists.
-5. `sponsors/{sponsorId}` exposes only active sponsors (`active == true`) to public `get`/`list` queries; full read and all create/update/delete operations are restricted to `isAdmin()` (`email_verified == true` and `email == 'coulibalydjouma199@gmail.com'`), enforcing strict keys (`hasOnly`), `https://` URLs for `targetUrl`/`logoUrl`, bounded strings, integer priority `1..999`, and server timestamps (`request.time`).
-6. `ad_slots/{slotId}` allows only `home_banner` and `news_inline`, public read when `isPublic == true`, and admin-only writes enforcing `network == 'adsterra'`, `https://` `scriptUrl`, and blocking `enabled == true` unless `publisherValidated == true`.
+5. `sponsors/{sponsorId}` exposes only active sponsors (`active == true`) to public `get`/`list` queries; full read and all create/update/delete operations are restricted to `isAdmin()` (`email_verified == true` and `email.lower() in ['coulibalydjouma@gmail.com', 'coulibalydjouma199@gmail.com']`), enforcing strict keys (`hasOnly`), `https://` URLs for `targetUrl`/`logoUrl`, bounded strings, integer priority `1..999`, and server timestamps (`request.time`).
+6. `ad_slots/{slotId}` allows only `home_banner` and `news_inline`, public read when `isPublic == true`, and admin-only writes enforcing `network == 'adsterra'`, `https://` `scriptUrl`, and blocking `enabled == true` unless `publisherValidated == true` with both `zoneKey` and `scriptUrl`.
 7. No client can inject shadow fields (`isAdmin`, `role`), spoof another user's `userId`, forge server timestamps (`request.time`), or query/list private user records.
 
 ## 2. Adversarial Payloads Blocked (Dirty Dozen + Ads)

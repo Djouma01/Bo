@@ -14,14 +14,14 @@ class DjoumaFootLiveApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'DJOUMA FOOT LIVE',
+      title: 'MALI SCORE',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: const Color(0xFF09090E),
         colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF8B5CF6),
-          secondary: Color(0xFFA78BFA),
+          primary: Color(0xFF14B53A),
+          secondary: Color(0xFFFCD116),
           surface: Color(0xFF12121A),
         ),
         useMaterial3: true,
@@ -307,7 +307,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFF09090E),
-        title: const Text('DJOUMA FOOT LIVE', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text('MALI SCORE', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           IconButton(
             icon: const Icon(Icons.info_outline),
@@ -317,8 +317,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 context: context,
                 builder: (_) => AlertDialog(
                   backgroundColor: const Color(0xFF12121A),
-                  title: const Text('DJOUMA FOOT LIVE'),
+                  title: const Text('MALI SCORE'),
                   content: Text(
+                    'Mali Score, toujours avec vous !\n'
                     'Créée par Djouma Coulibaly.\n'
                     'Source : $_providerName\n'
                     'Emplacements web réservés (en attente de validation éditeur).',
@@ -346,16 +347,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Text('DJOUMA FOOT LIVE', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  Text('MALI SCORE', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                   SizedBox(height: 4),
-                  Text('12 rubriques · Temps réel', style: TextStyle(color: Color(0xFFA78BFA), fontSize: 12)),
+                  Text('Mali Score, toujours avec vous !', style: TextStyle(color: Color(0xFFFCD116), fontSize: 12)),
                 ],
               ),
             ),
             ..._sections.map((sec) {
               final id = sec['id'] as int;
               return ListTile(
-                leading: Icon(sec['icon'] as IconData, color: _sectionIndex == id ? const Color(0xFF8B5CF6) : null),
+                leading: Icon(sec['icon'] as IconData, color: _sectionIndex == id ? const Color(0xFF14B53A) : null),
                 title: Text(sec['label'].toString()),
                 selected: _sectionIndex == id,
                 onTap: () {
@@ -394,7 +395,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFF8B5CF6)))
+                ? const Center(child: CircularProgressIndicator(color: Color(0xFF14B53A)))
                 : _error != null && _matches.isEmpty
                     ? Center(
                         child: Column(
@@ -412,7 +413,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ),
       bottomNavigationBar: NavigationBar(
         backgroundColor: const Color(0xFF0F0F16),
-        indicatorColor: const Color(0xFF8B5CF6).withValues(alpha: 0.25),
+        indicatorColor: const Color(0xFF14B53A).withValues(alpha: 0.25),
         selectedIndex: bottomNavTarget,
         onDestinationSelected: (idx) {
           if (idx == 0) _onSectionSelected(0);
@@ -453,7 +454,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             },
             child: Container(
               decoration: BoxDecoration(
-                color: _sectionIndex == id ? const Color(0xFF8B5CF6) : const Color(0xFF151520),
+                color: _sectionIndex == id ? const Color(0xFF14B53A) : const Color(0xFF151520),
                 borderRadius: BorderRadius.circular(14),
               ),
               padding: const EdgeInsets.all(8),
@@ -574,7 +575,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               title: Text('${home['name']}  ${home['score'] ?? '-'} : ${away['score'] ?? '-'}  ${away['name']}'),
               subtitle: Text('${m['competitionName']} · ${m['statusText']} ${m['minuteDisplay'] ?? ''}'),
               trailing: IconButton(
-                icon: Icon(isFav ? Icons.star : Icons.star_border, color: isFav ? const Color(0xFF8B5CF6) : null),
+                icon: Icon(isFav ? Icons.star : Icons.star_border, color: isFav ? const Color(0xFFFCD116) : null),
                 onPressed: () => _toggleFavorite(home['id'].toString()),
               ),
             ),
@@ -594,7 +595,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         return Card(
           color: const Color(0xFF12121A),
           child: ListTile(
-            leading: const Icon(Icons.public, color: Color(0xFF8B5CF6)),
+            leading: const Icon(Icons.public, color: Color(0xFF14B53A)),
             title: Text(cg['country'].toString()),
             subtitle: Text('${comps.length} compétitions / divisions'),
             onTap: () {
@@ -637,7 +638,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               return Card(
                 color: const Color(0xFF12121A),
                 child: ListTile(
-                  leading: const Icon(Icons.emoji_events, color: Color(0xFF8B5CF6)),
+                  leading: const Icon(Icons.emoji_events, color: Color(0xFFFCD116)),
                   title: Text(c['name'] ?? ''),
                   subtitle: Text('${c['country']} · ${c['divisionLabel'] ?? 'Division'}'),
                   onTap: () {
@@ -689,7 +690,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                       leading: Text('${row['rank']}', style: const TextStyle(fontWeight: FontWeight.bold)),
                       title: Text(row['teamName'].toString()),
                       subtitle: Text('MJ ${row['played']} · Diff ${row['goalDifference']}'),
-                      trailing: Text('${row['points']} pts', style: const TextStyle(color: Color(0xFFA78BFA), fontWeight: FontWeight.bold)),
+                      trailing: Text('${row['points']} pts', style: const TextStyle(color: Color(0xFFFCD116), fontWeight: FontWeight.bold)),
                     );
                   },
                 ),
@@ -714,7 +715,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         return Card(
           color: const Color(0xFF12121A),
           child: ListTile(
-            leading: const Icon(Icons.shield, color: Color(0xFF8B5CF6)),
+            leading: const Icon(Icons.shield, color: Color(0xFF14B53A)),
             title: Text(t['name'].toString()),
             subtitle: Text(items[i]['comp'].toString()),
           ),

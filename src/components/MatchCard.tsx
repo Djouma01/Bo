@@ -103,8 +103,8 @@ export const MatchCard: React.FC<MatchCardProps> = ({
         anyFlash
           ? 'border-emerald-400/75 shadow-lg shadow-emerald-500/15'
           : isLive
-          ? 'border-violet-500/45 shadow-sm shadow-violet-950/30'
-          : 'border-white/8 hover:border-violet-500/35'
+          ? 'border-emerald-500/45 shadow-sm shadow-emerald-950/30'
+          : 'border-white/8 hover:border-emerald-500/35'
       }`}
     >
       {/* Card Header: Unboxed metadata + Favorite button */}
@@ -116,8 +116,8 @@ export const MatchCard: React.FC<MatchCardProps> = ({
           {isLive && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5 font-mono font-bold text-violet-400 whitespace-nowrap shrink-0">
-                <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 font-mono font-bold text-emerald-400 whitespace-nowrap shrink-0">
+                <span className="w-2 h-2 rounded-full bg-[#CE1126] animate-pulse" aria-hidden="true" />
                 {match.minuteDisplay || 'Direct'}
               </span>
             </>
@@ -141,7 +141,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
           {isUpcoming && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="font-mono tabular-nums text-violet-300 font-medium whitespace-nowrap shrink-0">
+              <span className="font-mono tabular-nums text-amber-300 font-medium whitespace-nowrap shrink-0">
                 {kickoffTime}
               </span>
             </>
@@ -159,11 +159,11 @@ export const MatchCard: React.FC<MatchCardProps> = ({
           onClick={() => onToggleFavoriteClub(homeFav ? match.home : match.away.id === match.home.id ? match.home : match.home, match)}
           aria-label={anyFav ? `Retirer ${match.home.name} des favoris` : `Ajouter ${match.home.name} aux favoris`}
           aria-pressed={anyFav}
-          className={`min-h-[44px] min-w-[44px] -my-2 -mr-2 flex items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
-            anyFav ? 'text-violet-400 hover:text-violet-300' : 'text-zinc-500 hover:text-zinc-200'
+          className={`min-h-[44px] min-w-[44px] -my-2 -mr-2 flex items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+            anyFav ? 'text-amber-400 hover:text-amber-300' : 'text-zinc-500 hover:text-zinc-200'
           }`}
         >
-          <Star className={`w-4 h-4 ${anyFav ? 'fill-violet-400' : ''}`} />
+          <Star className={`w-4 h-4 ${anyFav ? 'fill-amber-400' : ''}`} />
         </button>
       </div>
 
@@ -172,7 +172,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
         type="button"
         onClick={() => onSelectMatch(match)}
         aria-label={`Ouvrir le match ${match.home.name} contre ${match.away.name}`}
-        className="w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 rounded-b-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+        className="w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 rounded-b-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
       >
         <div className="flex-1 min-w-0 space-y-2.5">
           {/* Home Row */}
@@ -204,7 +204,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
                     flashHome
                       ? 'animate-goal-flash text-emerald-200 bg-emerald-500/25 border border-emerald-400/70 rounded-lg px-2 py-0.5'
                       : isLive
-                      ? 'text-violet-300 text-right'
+                      ? 'text-[#FCD116] text-right'
                       : match.home.winner
                       ? 'text-white text-right'
                       : 'text-zinc-300 text-right'
@@ -216,7 +216,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
                 <span className="text-sm text-zinc-600 w-7 text-right">-</span>
               )}
               {match.isPenalties && match.home.penaltyScore !== null && match.home.penaltyScore !== undefined && (
-                <span className="text-xs text-violet-400">({match.home.penaltyScore})</span>
+                <span className="text-xs text-amber-300">({match.home.penaltyScore})</span>
               )}
             </div>
           </div>
@@ -250,7 +250,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
                     flashAway
                       ? 'animate-goal-flash text-emerald-200 bg-emerald-500/25 border border-emerald-400/70 rounded-lg px-2 py-0.5'
                       : isLive
-                      ? 'text-violet-300 text-right'
+                      ? 'text-[#FCD116] text-right'
                       : match.away.winner
                       ? 'text-white text-right'
                       : 'text-zinc-300 text-right'
@@ -262,13 +262,13 @@ export const MatchCard: React.FC<MatchCardProps> = ({
                 <span className="text-sm text-zinc-600 w-7 text-right">-</span>
               )}
               {match.isPenalties && match.away.penaltyScore !== null && match.away.penaltyScore !== undefined && (
-                <span className="text-xs text-violet-400">({match.away.penaltyScore})</span>
+                <span className="text-xs text-amber-300">({match.away.penaltyScore})</span>
               )}
             </div>
           </div>
         </div>
 
-        <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-violet-400 transition-colors shrink-0" aria-hidden="true" />
+        <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-emerald-400 transition-colors shrink-0" aria-hidden="true" />
       </button>
     </article>
   );

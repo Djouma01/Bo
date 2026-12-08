@@ -12,7 +12,7 @@ interface StatMetricItem {
   key: string;
   label: string;
   value: string | number;
-  highlight?: 'violet' | 'amber' | 'rose' | 'emerald';
+  highlight?: 'gold' | 'amber' | 'rose' | 'emerald';
 }
 
 export const PlayerSeasonStatsModal: React.FC<PlayerSeasonStatsModalProps> = ({
@@ -47,7 +47,7 @@ export const PlayerSeasonStatsModal: React.FC<PlayerSeasonStatsModalProps> = ({
       metrics.push({ key: 'minutes', label: 'Minutes jouées', value: `${st.minutesPlayed}'` });
     }
     if (typeof st.goals === 'number') {
-      metrics.push({ key: 'goals', label: 'Buts', value: st.goals, highlight: 'violet' });
+      metrics.push({ key: 'goals', label: 'Buts', value: st.goals, highlight: 'gold' });
     }
     if (typeof st.assists === 'number') {
       metrics.push({ key: 'assists', label: 'Passes décisives', value: st.assists, highlight: 'emerald' });
@@ -59,7 +59,7 @@ export const PlayerSeasonStatsModal: React.FC<PlayerSeasonStatsModalProps> = ({
       metrics.push({ key: 'shotsOnTarget', label: 'Tirs cadrés', value: st.shotsOnTarget });
     }
     if (typeof st.saves === 'number' && (isGoalkeeper || st.saves > 0)) {
-      metrics.push({ key: 'saves', label: 'Arrêts', value: st.saves, highlight: 'violet' });
+      metrics.push({ key: 'saves', label: 'Arrêts', value: st.saves, highlight: 'gold' });
     }
     if (typeof st.cleanSheets === 'number' && isGoalkeeper) {
       metrics.push({ key: 'cleanSheets', label: 'Clean sheets', value: st.cleanSheets, highlight: 'emerald' });
@@ -113,10 +113,11 @@ export const PlayerSeasonStatsModal: React.FC<PlayerSeasonStatsModalProps> = ({
       }}
     >
       <div className="w-full sm:max-w-2xl max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#0F0F16] border border-white/10 overflow-hidden shadow-2xl">
+        <div className="h-[2px] w-full bg-gradient-to-r from-[#14B53A] via-[#FCD116] to-[#CE1126] shrink-0" />
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-white/8 bg-gradient-to-b from-violet-950/20 to-transparent shrink-0">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-white/8 bg-gradient-to-b from-emerald-950/20 to-transparent shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-violet-600/20 border border-violet-500/30 flex items-center justify-center text-violet-300 shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-300 shrink-0">
               <User className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -130,7 +131,7 @@ export const PlayerSeasonStatsModal: React.FC<PlayerSeasonStatsModalProps> = ({
                 {metaParts.join(' · ') || 'Profil joueur officiel'}
               </p>
               {player.seasonLabel && (
-                <p className="text-xs text-violet-300 font-medium mt-1">
+                <p className="text-xs text-emerald-300 font-medium mt-1">
                   {player.seasonLabel}
                 </p>
               )}
@@ -141,7 +142,7 @@ export const PlayerSeasonStatsModal: React.FC<PlayerSeasonStatsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fermer les statistiques saisonnières"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/8 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/8 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <X className="w-5 h-5" />
           </button>
@@ -150,8 +151,8 @@ export const PlayerSeasonStatsModal: React.FC<PlayerSeasonStatsModalProps> = ({
         {/* Scrollable Body */}
         <div className="overflow-y-auto p-5 space-y-6">
           {loading && (
-            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-violet-500/10 border border-violet-500/20 text-xs text-violet-200">
-              <RefreshCw className="w-4 h-4 animate-spin text-violet-400 shrink-0" />
+            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-200">
+              <RefreshCw className="w-4 h-4 animate-spin text-emerald-400 shrink-0" />
               <span>Actualisation des statistiques saisonnières par compétition...</span>
             </div>
           )}
@@ -160,7 +161,7 @@ export const PlayerSeasonStatsModal: React.FC<PlayerSeasonStatsModalProps> = ({
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-violet-400" aria-hidden="true" />
+                <BarChart3 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                 Statistiques de la saison
               </h3>
               <span className="text-xs text-zinc-400">
@@ -172,8 +173,8 @@ export const PlayerSeasonStatsModal: React.FC<PlayerSeasonStatsModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {metrics.map((m) => {
                   const valueColor =
-                    m.highlight === 'violet'
-                      ? 'text-violet-300'
+                    m.highlight === 'gold'
+                      ? 'text-[#FCD116]'
                       : m.highlight === 'emerald'
                       ? 'text-emerald-300'
                       : m.highlight === 'amber'
@@ -210,7 +211,7 @@ export const PlayerSeasonStatsModal: React.FC<PlayerSeasonStatsModalProps> = ({
           {splits.length > 0 && (
             <section className="space-y-3">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                <Shield className="w-4 h-4 text-violet-400" aria-hidden="true" />
+                <Shield className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                 Détail par compétition ({splits.length})
               </h3>
               <div className="rounded-2xl bg-[#12121A] border border-white/8 overflow-hidden">
@@ -263,7 +264,7 @@ export const PlayerSeasonStatsModal: React.FC<PlayerSeasonStatsModalProps> = ({
                             <td className="py-2.5 px-2 text-center font-mono text-zinc-200 tabular-nums whitespace-nowrap">
                               {playedDisplay}
                             </td>
-                            <td className="py-2.5 px-2 text-center font-mono font-semibold text-violet-300 tabular-nums">
+                            <td className="py-2.5 px-2 text-center font-mono font-semibold text-amber-300 tabular-nums">
                               {typeof sp.goals === 'number' ? sp.goals : '—'}
                             </td>
                             <td className="py-2.5 px-2 text-center font-mono text-emerald-300 tabular-nums">

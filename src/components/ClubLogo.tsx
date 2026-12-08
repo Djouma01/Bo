@@ -28,7 +28,7 @@ export const ClubLogo: React.FC<ClubLogoProps> = ({
     return (
       <div
         aria-hidden="true"
-        className={`${dims} shrink-0 rounded-full bg-gradient-to-br from-violet-600/30 to-zinc-900 border border-violet-500/30 flex items-center justify-center font-bold tracking-tight text-violet-200 select-none`}
+        className={`${dims} shrink-0 rounded-full bg-gradient-to-br from-emerald-600/30 to-zinc-900 border border-emerald-500/30 flex items-center justify-center font-bold tracking-tight text-emerald-200 select-none`}
       >
         {initials}
       </div>

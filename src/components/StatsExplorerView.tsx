@@ -69,7 +69,7 @@ export const StatsExplorerView: React.FC<StatsExplorerViewProps> = ({
 
       {selectableMatches.length === 0 ? (
         <div className="p-8 rounded-2xl bg-[#12121A] border border-white/8 text-center space-y-2">
-          <BarChart3 className="w-8 h-8 text-violet-400 mx-auto" />
+          <BarChart3 className="w-8 h-8 text-emerald-400 mx-auto" />
           <p className="text-sm text-zinc-300">
             Aucun match chargé pour cette date. Sélectionnez une autre journée dans le calendrier.
           </p>
@@ -85,7 +85,7 @@ export const StatsExplorerView: React.FC<StatsExplorerViewProps> = ({
                 id="stats-match-select"
                 value={selectedMatch?.id || ''}
                 onChange={(e) => setSelectedMatchId(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#09090E] border border-white/10 text-sm text-white focus:outline-none focus:border-violet-500"
+                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#09090E] border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500"
               >
                 {selectableMatches.slice(0, 60).map((m) => (
                   <option key={m.id} value={m.id}>
@@ -100,7 +100,7 @@ export const StatsExplorerView: React.FC<StatsExplorerViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenMatchModal(selectedMatch)}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 self-end"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 self-end"
               >
                 Fiche complète
                 <ExternalLink className="w-4 h-4" />
@@ -110,7 +110,7 @@ export const StatsExplorerView: React.FC<StatsExplorerViewProps> = ({
 
           {loading ? (
             <div className="py-12 flex flex-col items-center gap-3 text-zinc-400">
-              <RefreshCw className="w-6 h-6 animate-spin text-violet-400" />
+              <RefreshCw className="w-6 h-6 animate-spin text-emerald-400" />
               <p className="text-sm">Chargement des statistiques officielles...</p>
             </div>
           ) : error ? (
@@ -155,8 +155,8 @@ export const StatsExplorerView: React.FC<StatsExplorerViewProps> = ({
                             </span>
                           </div>
                           <div className="h-2 rounded-full bg-white/8 overflow-hidden flex gap-0.5">
-                            <div className="bg-violet-500 h-full" style={{ width: `${homePct}%` }} />
-                            <div className="bg-zinc-500 h-full" style={{ width: `${awayPct}%` }} />
+                            <div className="bg-emerald-500 h-full" style={{ width: `${homePct}%` }} />
+                            <div className="bg-[#FCD116]/85 h-full" style={{ width: `${awayPct}%` }} />
                           </div>
                         </div>
                       );
@@ -193,7 +193,7 @@ export const StatsExplorerView: React.FC<StatsExplorerViewProps> = ({
                               {ps.name}
                             </td>
                             <td className="py-2 px-2 text-zinc-400 whitespace-nowrap">{ps.teamName}</td>
-                            <td className="py-2 px-2 text-center font-mono text-violet-300 tabular-nums">
+                            <td className="py-2 px-2 text-center font-mono text-amber-300 tabular-nums">
                               {ps.goals ?? '—'}
                             </td>
                             <td className="py-2 px-2 text-center font-mono text-zinc-200 tabular-nums">

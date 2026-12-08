@@ -12,12 +12,13 @@ import {
 } from '../lib/football';
 import { ClubLogo } from './ClubLogo';
 import { requestFcmWebToken } from '../lib/firebase';
+import { BRAND_LOGO_SRC, BRAND_NAME } from '../lib/brand';
 
 interface NotificationsCenterViewProps {
   user: User | null;
   authLoading: boolean;
   cloudSyncedAt: string;
-  onSignInGoogle: () => Promise<void>;
+  onSignInGoogle: () => Promise<User | null | void>;
   onSignOut: () => Promise<void>;
   prefs: NotificationPrefs;
   onChangePrefs: (next: NotificationPrefs) => void;
@@ -60,7 +61,12 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
   const handleGoogleLogin = async () => {
     setAuthError('');
     try {
-      await onSignInGoogle();
+      const signedInUser = await onSignInGoogle();
+      if (!signedInUser) {
+        setAuthError(
+          'Connexion Google annulée ou fenêtre fermée avant la validation. Cliquez à nouveau pour réessayer.'
+        );
+      }
     } catch (err: any) {
       setAuthError(err?.message || 'Connexion Google interrompue.');
     }
@@ -106,20 +112,27 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
       </div>
 
       {/* Firebase Auth & Firestore Sync Card */}
-      <section className="rounded-2xl bg-[#12121A] border border-white/8 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1 min-w-0">
-          <p className="text-sm font-semibold text-white flex items-center gap-2">
-            <Cloud className="w-4 h-4 text-violet-400 shrink-0" />
-            {user ? `Connecté : ${user.displayName || user.email}` : 'Synchronisation multi-appareils Firebase'}
-          </p>
-          <p className="text-xs text-zinc-400">
-            {user
-              ? `Vos favoris et réglages d'alertes sont sauvegardés dans Cloud Firestore${
-                  cloudSyncedAt ? ` · Synchronisé à ${cloudSyncedAt}` : ''
-                }.`
-              : 'Connectez votre compte Google pour retrouver vos équipes favorites et notifications sur tous vos appareils.'}
-          </p>
-          {authError && <p className="text-xs text-amber-300">{authError}</p>}
+      <section className="rounded-2xl bg-[#12121A] border border-emerald-500/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5 min-w-0">
+          <img
+            src={BRAND_LOGO_SRC}
+            alt={`Logo ${BRAND_NAME}`}
+            className="w-12 h-12 rounded-xl object-cover border border-emerald-500/40 shrink-0 hidden sm:block"
+          />
+          <div className="space-y-1 min-w-0">
+            <p className="text-sm font-semibold text-white flex items-center gap-2">
+              <Cloud className="w-4 h-4 text-emerald-400 shrink-0" />
+              {user ? `Connecté : ${user.displayName || user.email}` : `Synchronisation multi-appareils ${BRAND_NAME}`}
+            </p>
+            <p className="text-xs text-zinc-400">
+              {user
+                ? `Vos favoris et réglages d'alertes sont sauvegardés dans Cloud Firestore${
+                    cloudSyncedAt ? ` · Synchronisé à ${cloudSyncedAt}` : ''
+                  }.`
+                : 'Connectez votre compte Google pour retrouver vos équipes favorites et notifications sur tous vos appareils.'}
+            </p>
+            {authError && <p className="text-xs text-amber-300">{authError}</p>}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -138,7 +151,7 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
               type="button"
               onClick={handleGoogleLogin}
               disabled={authLoading}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
             >
               <LogIn className="w-4 h-4" />
               Connexion Google
@@ -149,14 +162,14 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
             onClick={handleActivatePush}
             className="min-h-[44px] px-4 py-2 rounded-xl bg-white/6 hover:bg-white/10 border border-white/10 text-white text-xs sm:text-sm font-medium inline-flex items-center gap-2"
           >
-            <Bell className="w-4 h-4 text-violet-400" />
+            <Bell className="w-4 h-4 text-amber-400" />
             Activer Push FCM
           </button>
         </div>
       </section>
 
       {fcmStatus && (
-        <div className="p-3 rounded-xl bg-violet-500/10 border border-violet-500/30 text-xs text-violet-200 flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{fcmStatus}</span>
         </div>
@@ -170,7 +183,7 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
             <button
               type="button"
               onClick={onTriggerTestAlert}
-              className="text-xs font-medium text-violet-300 hover:text-violet-200"
+              className="text-xs font-medium text-emerald-300 hover:text-emerald-200"
             >
               Envoyer une alerte test
             </button>
@@ -194,7 +207,7 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
                   type="checkbox"
                   checked={prefs[item.key]}
                   onChange={() => toggleGlobal(item.key)}
-                  className="w-5 h-5 accent-violet-500 rounded cursor-pointer"
+                  className="w-5 h-5 accent-emerald-500 rounded cursor-pointer"
                 />
               </label>
             ))}
@@ -204,13 +217,13 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
         {/* Personnalisation par club favori */}
         <section className="space-y-3">
           <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-violet-400" />
+            <SlidersHorizontal className="w-4 h-4 text-emerald-400" />
             Alertes personnalisées par club favori ({favoriteClubs.length})
           </h2>
 
           {favoriteClubs.length === 0 ? (
             <div className="p-5 rounded-2xl bg-[#12121A] border border-white/8 flex items-start gap-3 text-xs text-zinc-400">
-              <Star className="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
+              <Star className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <p>
                 Ajoutez des équipes en favoris depuis les cartes de matchs ou la rubrique « Équipes » pour régler individuellement buts, cartons, changements et résultats finaux.
               </p>
@@ -237,7 +250,7 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
                         onClick={() => toggleClubCustom(club.id)}
                         className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap ${
                           eff.customized
-                            ? 'bg-violet-600 text-white'
+                            ? 'bg-emerald-700 text-white'
                             : 'bg-white/6 text-zinc-300'
                         }`}
                       >
@@ -257,7 +270,7 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
                           key={opt.key}
                           className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer ${
                             eff[opt.key]
-                              ? 'bg-violet-500/10 border-violet-500/35 text-white'
+                              ? 'bg-emerald-500/10 border-emerald-500/35 text-white'
                               : 'bg-black/25 border-white/6 text-zinc-400'
                           }`}
                         >
@@ -266,7 +279,7 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
                             type="checkbox"
                             checked={eff[opt.key]}
                             onChange={() => toggleClubField(club.id, opt.key)}
-                            className="w-4 h-4 accent-violet-500"
+                            className="w-4 h-4 accent-emerald-500"
                           />
                         </label>
                       ))}
@@ -293,7 +306,7 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
             {alertHistory.map((al) => (
               <li key={al.id} className="px-4 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-violet-300 truncate">{al.title}</p>
+                  <p className="text-sm font-semibold text-emerald-300 truncate">{al.title}</p>
                   <p className="text-xs text-zinc-300 truncate">{al.body}</p>
                 </div>
                 <span className="text-xs font-mono text-zinc-500 shrink-0 tabular-nums">

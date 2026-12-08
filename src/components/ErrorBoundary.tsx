@@ -1,5 +1,6 @@
 import React from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { BRAND_LOGO_SRC, BRAND_NAME, BRAND_SLOGAN } from '../lib/brand';
 
 interface State {
   hasError: boolean;
@@ -23,20 +24,30 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-[#09090E] text-[#F8FAFC] flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-2xl bg-[#12121A] border border-white/10 p-6 text-center space-y-4">
-            <AlertCircle className="w-10 h-10 text-amber-400 mx-auto" />
-            <h1 className="font-display text-2xl font-bold text-white">DJOUMA FOOT LIVE</h1>
-            <p className="text-sm text-zinc-300">
-              Un problème temporaire est survenu lors de l&apos;affichage des données.
-            </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-            >
-              <RefreshCw className="w-4 h-4" />
-              Recharger l&apos;application
-            </button>
+          <div className="max-w-md w-full rounded-2xl bg-[#12121A] border border-white/10 overflow-hidden text-center">
+            <div className="h-[2px] w-full bg-gradient-to-r from-[#14B53A] via-[#FCD116] to-[#CE1126]" />
+            <div className="p-6 space-y-4">
+              <img
+                src={BRAND_LOGO_SRC}
+                alt={`Logo ${BRAND_NAME}`}
+                className="w-16 h-16 rounded-2xl object-cover mx-auto border border-emerald-500/35"
+              />
+              <div>
+                <h1 className="font-display text-2xl font-bold text-white">{BRAND_NAME}</h1>
+                <p className="text-xs text-amber-300 mt-0.5">{BRAND_SLOGAN}</p>
+              </div>
+              <p className="text-sm text-zinc-300">
+                Un problème temporaire est survenu lors de l&apos;affichage des données.
+              </p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Recharger l&apos;application
+              </button>
+            </div>
           </div>
         </div>
       );

@@ -20,6 +20,12 @@ import {
 } from '../lib/football';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { ClubLogo } from './ClubLogo';
+import {
+  BRAND_DESCRIPTION,
+  BRAND_LOGO_SRC,
+  BRAND_NAME,
+  BRAND_SLOGAN,
+} from '../lib/brand';
 
 interface AboutAndAlertsModalProps {
   onClose: () => void;
@@ -99,6 +105,7 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
       aria-labelledby="about-modal-title"
     >
       <div className="w-full sm:max-w-xl max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#0F0F16] border border-white/10 overflow-hidden shadow-2xl">
+        <div className="h-[2px] w-full bg-gradient-to-r from-[#14B53A] via-[#FCD116] to-[#CE1126] shrink-0" />
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/8 shrink-0">
           <h2 id="about-modal-title" className="text-base font-semibold text-white">
             Alertes &amp; À propos
@@ -115,20 +122,23 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
 
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {/* Identity / À propos Section */}
-          <section className="p-4 rounded-2xl bg-[#151520] border border-white/8 flex items-center gap-4">
+          <section className="p-4 rounded-2xl bg-[#151520] border border-emerald-500/25 flex items-center gap-4">
             <img
-              src="/src/assets/images/djouma_foot_logo_1795516990634.jpg"
-              alt="Logo officiel DJOUMA FOOT LIVE"
-              className="w-16 h-16 rounded-2xl object-cover border border-violet-500/40 shrink-0"
+              src={BRAND_LOGO_SRC}
+              alt={`Logo officiel ${BRAND_NAME}`}
+              className="w-16 h-16 rounded-2xl object-cover border border-emerald-500/40 shrink-0"
             />
             <div className="min-w-0">
               <h3 className="font-display text-2xl font-bold text-white tracking-tight">
-                DJOUMA FOOT LIVE
+                {BRAND_NAME}
               </h3>
-              <p className="text-sm font-medium text-violet-300 mt-0.5">
-                Créée par Djouma Coulibaly.
+              <p className="text-sm font-medium text-amber-300 mt-0.5">
+                « {BRAND_SLOGAN} »
               </p>
-              <p className="text-xs text-zinc-400 mt-1">
+              <p className="text-xs text-zinc-300 mt-0.5">
+                {BRAND_DESCRIPTION}
+              </p>
+              <p className="text-[11px] text-zinc-400 mt-1">
                 Source active : {providerName}
               </p>
             </div>
@@ -138,14 +148,14 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                <Bell className="w-4 h-4 text-violet-400" />
+                <Bell className="w-4 h-4 text-emerald-400" />
                 Notifications des matchs
               </h3>
               {permState === 'default' && (
                 <button
                   type="button"
                   onClick={requestPermission}
-                  className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium transition-colors"
                 >
                   Autoriser sur Android
                 </button>
@@ -177,7 +187,7 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
                     type="checkbox"
                     checked={prefs[item.key]}
                     onChange={() => togglePref(item.key)}
-                    className="w-5 h-5 accent-violet-500 rounded cursor-pointer"
+                    className="w-5 h-5 accent-emerald-500 rounded cursor-pointer"
                   />
                 </label>
               ))}
@@ -187,7 +197,7 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
             <div className="pt-2 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-violet-400" />
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400" />
                   Personnaliser par équipe favorite
                 </h4>
                 <span className="text-[11px] text-zinc-500">
@@ -197,7 +207,7 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
 
               {favoriteClubs.length === 0 ? (
                 <div className="p-3.5 rounded-2xl bg-[#151520] border border-white/8 flex items-start gap-2.5 text-xs text-zinc-400">
-                  <Star className="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
+                  <Star className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <p>
                     Ajoutez des clubs en favoris (étoile sur les matchs) pour personnaliser individuellement leurs notifications : buts, cartons, changements et résultats finaux.
                   </p>
@@ -225,7 +235,7 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
                             aria-pressed={effective.customized}
                             className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
                               effective.customized
-                                ? 'bg-violet-600 text-white'
+                                ? 'bg-emerald-700 text-white'
                                 : 'bg-white/6 text-zinc-300 hover:bg-white/10'
                             }`}
                           >
@@ -246,7 +256,7 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
                               key={opt.key}
                               className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
                                 effective[opt.key]
-                                  ? 'bg-violet-500/10 border-violet-500/35 text-white'
+                                  ? 'bg-emerald-500/10 border-emerald-500/35 text-white'
                                   : 'bg-black/25 border-white/6 text-zinc-400'
                               }`}
                             >
@@ -256,7 +266,7 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
                                 checked={effective[opt.key]}
                                 onChange={() => toggleClubField(club.id, opt.key)}
                                 aria-label={`${opt.label} pour ${club.name}`}
-                                className="w-4 h-4 accent-violet-500 rounded cursor-pointer shrink-0"
+                                className="w-4 h-4 accent-emerald-500 rounded cursor-pointer shrink-0"
                               />
                             </label>
                           ))}
@@ -280,7 +290,7 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
           {/* Partenaires, Sponsors & Régie Web */}
           <section className="space-y-3">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Handshake className="w-4 h-4 text-violet-400" />
+              <Handshake className="w-4 h-4 text-amber-400" />
               Partenaires &amp; Régie Web (Adsterra)
             </h3>
 
@@ -294,7 +304,7 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
                   onClose();
                   onOpenAdminPanel();
                 }}
-                className="w-full min-h-[40px] px-4 py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/35 text-xs font-semibold text-violet-200 transition-colors"
+                className="w-full min-h-[40px] px-4 py-2 rounded-xl bg-emerald-700/25 hover:bg-emerald-700/40 border border-emerald-500/40 text-xs font-semibold text-emerald-200 transition-colors"
               >
                 Ouvrir le panneau administrateur (Sponsors &amp; Régie)
               </button>
@@ -304,17 +314,17 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
           {/* Android Install & API Configuration Status */}
           <section className="space-y-3">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Smartphone className="w-4 h-4 text-violet-400" />
+              <Smartphone className="w-4 h-4 text-emerald-400" />
               Installation Android (APK / AAB) &amp; Sécurité
             </h3>
 
             <div className="p-4 rounded-2xl bg-[#151520] border border-white/8 space-y-3 text-xs text-zinc-300 leading-relaxed">
               <div className="flex items-start gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <p>
-                  Toutes les clés API sont sécurisées côté serveur Express (<code className="text-violet-300">/api/*</code>).
+                  Toutes les clés API sont sécurisées côté serveur Express (<code className="text-emerald-300">/api/*</code>).
                   {!hasApiFootballKey && (
-                    <> Pour débloquer le <strong>Championnat du Mali (Ligue 1)</strong>, ajoutez <code className="text-violet-300">API_FOOTBALL_KEY</code> dans les secrets du serveur.</>
+                    <> Pour débloquer le <strong>Championnat du Mali (Ligue 1)</strong>, ajoutez <code className="text-emerald-300">API_FOOTBALL_KEY</code> dans les secrets du serveur.</>
                   )}
                 </p>
               </div>
@@ -323,10 +333,10 @@ export const AboutAndAlertsModal: React.FC<AboutAndAlertsModalProps> = ({
                 <button
                   type="button"
                   onClick={install}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <Download className="w-4 h-4" />
-                  Installer DJOUMA FOOT LIVE sur Android
+                  Installer {BRAND_NAME} sur Android
                 </button>
               )}
 

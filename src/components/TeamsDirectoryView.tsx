@@ -123,7 +123,7 @@ export const TeamsDirectoryView: React.FC<TeamsDirectoryViewProps> = ({
               type="button"
               onClick={() => setSelectedTeam(null)}
               aria-label="Retour aux équipes"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#12121A] border border-white/10 text-zinc-200 hover:border-violet-500/40"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#12121A] border border-white/10 text-zinc-200 hover:border-emerald-500/40"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -164,18 +164,18 @@ export const TeamsDirectoryView: React.FC<TeamsDirectoryViewProps> = ({
             }
             className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-colors ${
               isFav
-                ? 'bg-violet-600 text-white'
-                : 'bg-[#12121A] border border-white/10 text-zinc-200 hover:border-violet-500/40'
+                ? 'bg-emerald-700 text-white'
+                : 'bg-[#12121A] border border-white/10 text-zinc-200 hover:border-emerald-500/40'
             }`}
           >
-            <Star className={`w-4 h-4 ${isFav ? 'fill-white' : ''}`} />
+            <Star className={`w-4 h-4 ${isFav ? 'fill-amber-300 text-amber-300' : ''}`} />
             {isFav ? 'Club suivi' : 'Suivre ce club'}
           </button>
         </div>
 
         {teamLoading ? (
           <div className="py-14 flex flex-col items-center justify-center gap-3 text-zinc-400">
-            <RefreshCw className="w-6 h-6 animate-spin text-violet-400" />
+            <RefreshCw className="w-6 h-6 animate-spin text-emerald-400" />
             <p className="text-sm">Chargement de l&apos;effectif et des matchs du club...</p>
           </div>
         ) : (
@@ -196,7 +196,7 @@ export const TeamsDirectoryView: React.FC<TeamsDirectoryViewProps> = ({
                       key={p.id}
                       type="button"
                       onClick={() => onSelectPlayer(p)}
-                      className="p-3 rounded-xl bg-[#12121A] border border-white/8 hover:border-violet-500/40 text-left flex items-center justify-between gap-2 transition-colors"
+                      className="p-3 rounded-xl bg-[#12121A] border border-white/8 hover:border-emerald-500/40 text-left flex items-center justify-between gap-2 transition-colors"
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-white truncate">{p.name}</p>
@@ -205,7 +205,7 @@ export const TeamsDirectoryView: React.FC<TeamsDirectoryViewProps> = ({
                         </p>
                       </div>
                       {p.jersey && (
-                        <span className="font-mono text-xs font-bold text-violet-300 shrink-0 tabular-nums">
+                        <span className="font-mono text-xs font-bold text-amber-300 shrink-0 tabular-nums">
                           #{p.jersey}
                         </span>
                       )}
@@ -266,13 +266,13 @@ export const TeamsDirectoryView: React.FC<TeamsDirectoryViewProps> = ({
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Rechercher un club (Real Madrid, PSG, Al Hilal...)"
           aria-label="Rechercher une équipe"
-          className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#12121A] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-violet-500"
+          className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#12121A] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500"
         />
       </div>
 
       {directoryTeams.length === 0 ? (
         <div className="p-8 rounded-2xl bg-[#12121A] border border-white/8 text-center space-y-2">
-          <Shield className="w-8 h-8 text-violet-400 mx-auto" />
+          <Shield className="w-8 h-8 text-emerald-400 mx-auto" />
           <p className="text-sm text-zinc-300">Aucun club correspondant à votre recherche.</p>
         </div>
       ) : (
@@ -282,7 +282,7 @@ export const TeamsDirectoryView: React.FC<TeamsDirectoryViewProps> = ({
             return (
               <div
                 key={team.id}
-                className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-violet-500/40 p-4 flex items-center justify-between gap-3 transition-colors"
+                className="rounded-2xl bg-[#12121A] border border-white/8 hover:border-emerald-500/40 p-4 flex items-center justify-between gap-3 transition-colors"
               >
                 <button
                   type="button"
@@ -297,7 +297,7 @@ export const TeamsDirectoryView: React.FC<TeamsDirectoryViewProps> = ({
                     </p>
                   </div>
                 </button>
-                <span className="text-xs text-violet-300 shrink-0 font-medium">
+                <span className="text-xs text-emerald-300 shrink-0 font-medium">
                   {fav ? 'Suivi' : 'Voir'}
                 </span>
               </div>

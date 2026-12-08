@@ -72,7 +72,7 @@ export const StandingsView: React.FC<StandingsViewProps> = ({
             type="button"
             onClick={onBack}
             aria-label="Retour aux compétitions"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#12121A] border border-white/10 text-zinc-200 hover:border-violet-500/50 transition-colors"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#12121A] border border-white/10 text-zinc-200 hover:border-emerald-500/50 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -92,18 +92,18 @@ export const StandingsView: React.FC<StandingsViewProps> = ({
           aria-pressed={isFavoriteCompetition}
           className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
             isFavoriteCompetition
-              ? 'bg-violet-600 text-white'
-              : 'bg-[#12121A] border border-white/10 text-zinc-200 hover:border-violet-500/40'
+              ? 'bg-emerald-700 text-white'
+              : 'bg-[#12121A] border border-white/10 text-zinc-200 hover:border-emerald-500/40'
           }`}
         >
-          <Star className={`w-4 h-4 ${isFavoriteCompetition ? 'fill-white' : ''}`} />
+          <Star className={`w-4 h-4 ${isFavoriteCompetition ? 'fill-amber-300 text-amber-300' : ''}`} />
           {isFavoriteCompetition ? 'Compétition suivie' : 'Suivre'}
         </button>
       </div>
 
       {loading ? (
         <div className="py-16 flex flex-col items-center justify-center gap-3 text-zinc-400">
-          <RefreshCw className="w-6 h-6 animate-spin text-violet-400" />
+          <RefreshCw className="w-6 h-6 animate-spin text-emerald-400" />
           <p className="text-sm">Chargement du classement officiel...</p>
         </div>
       ) : error ? (
@@ -113,7 +113,7 @@ export const StandingsView: React.FC<StandingsViewProps> = ({
           <button
             type="button"
             onClick={loadData}
-            className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors"
+            className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium transition-colors"
           >
             Réessayer
           </button>
@@ -192,7 +192,7 @@ export const StandingsView: React.FC<StandingsViewProps> = ({
                             >
                               {row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}
                             </td>
-                            <td className="py-2.5 pl-2 pr-4 text-right font-mono font-bold text-violet-300 tabular-nums">
+                            <td className="py-2.5 pl-2 pr-4 text-right font-mono font-bold text-amber-300 tabular-nums">
                               {row.points}
                             </td>
                           </tr>
