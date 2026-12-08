@@ -1,12 +1,12 @@
 {
-  "projectId": "djouma-foot-live",
-  "appId": "1:269008215572:web:0daad1a38cb05efab41101",
-  "apiKey": "AIzaSyC7lM2hG9KpFHCbRG5RocK8pHWf3jOYK98",
-  "authDomain": "djouma-foot-live.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-djoumafootlive-7c8f381c-e6b0-4870-a4ac-4c117568a905",
-  "storageBucket": "djouma-foot-live.firebasestorage.app",
-  "messagingSenderId": "269008215572",
-  "measurementId": "",
-  "oAuthClientId": "269008215572-livavi4fqtfs57flbgjh11ptovj9s7tv.apps.googleusercontent.com",
+  "projectId": "djouma-foot-live-2-e9ba1",
+  "appId": "1:957790468217:web:e6b541a9703f88a97fbca8",
+  "apiKey": "AIzaSyAUD10a9v3fvw8Wpp3ECr5RNPkhGW6Zt68",
+  "authDomain": "djouma-foot-live-2-e9ba1.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "djouma-foot-live-2-e9ba1.firebasestorage.app",
+  "messagingSenderId": "957790468217",
+  "measurementId": "G-LGZTN1HJ0S",
+  "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }

@@ -517,7 +517,7 @@ async function startServer() {
       ok: true,
       app: 'DJOUMA FOOT LIVE',
       author: 'Djouma Coulibaly',
-      firebaseProjectId: 'djouma-foot-live',
+      firebaseProjectId: 'djouma-foot-live-2-e9ba1',
       sportradarConfigured: Boolean(process.env.SPORTRADAR_API_KEY),
       sportradarAccessLevel: process.env.SPORTRADAR_ACCESS_LEVEL === 'production' ? 'production' : 'trial',
       rateLimited: Date.now() < rateLimitedUntil,
