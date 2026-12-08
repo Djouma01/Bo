@@ -118,6 +118,12 @@ service cloud.firestore {
           'logoUrl',
           'badgeLabel',
           'placement',
+          'category',
+          'promoOffer',
+          'whatsapp',
+          'offerTier',
+          'startDate',
+          'endDate',
           'active',
           'priority',
           'createdAt',
@@ -144,11 +150,184 @@ service cloud.firestore {
         && data.badgeLabel.size() >= 1
         && data.badgeLabel.size() <= 32
         && data.placement in ['partners_section', 'home_banner', 'news_inline']
+        && (!('category' in data) || (data.category is string && data.category.size() <= 60))
+        && (!('promoOffer' in data) || (data.promoOffer is string && data.promoOffer.size() <= 140))
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 32))
+        && (!('offerTier' in data) || data.offerTier in ['bronze', 'silver', 'gold', 'custom'])
+        && (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 10 && (data.startDate == '' || data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))))
+        && (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 10 && (data.endDate == '' || data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))))
         && data.active is bool
         && data.priority is int
         && data.priority >= 1
         && data.priority <= 999
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPartnershipRequest(data, requestId) {
+      return data.keys().hasAll([
+          'id',
+          'companyName',
+          'contactName',
+          'email',
+          'whatsapp',
+          'country',
+          'city',
+          'sector',
+          'partnershipType',
+          'monthlyBudget',
+          'message',
+          'logoUrl',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'companyName',
+          'contactName',
+          'email',
+          'whatsapp',
+          'country',
+          'city',
+          'sector',
+          'partnershipType',
+          'monthlyBudget',
+          'message',
+          'logoUrl',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == requestId
+        && isValidId(data.id)
+        && data.companyName is string
+        && data.companyName.size() >= 2
+        && data.companyName.size() <= 80
+        && data.contactName is string
+        && data.contactName.size() >= 2
+        && data.contactName.size() <= 80
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.whatsapp is string
+        && data.whatsapp.size() >= 6
+        && data.whatsapp.size() <= 32
+        && data.country is string
+        && data.country.size() >= 2
+        && data.country.size() <= 60
+        && data.city is string
+        && data.city.size() >= 2
+        && data.city.size() <= 60
+        && data.sector is string
+        && data.sector.size() >= 2
+        && data.sector.size() <= 60
+        && data.partnershipType in ['bronze', 'silver', 'gold', 'custom']
+        && data.monthlyBudget is int
+        && data.monthlyBudget >= 0
+        && data.monthlyBudget <= 100000000
+        && data.message is string
+        && data.message.size() >= 10
+        && data.message.size() <= 1000
+        && data.logoUrl is string
+        && data.logoUrl.size() <= 500
+        && (data.logoUrl == '' || data.logoUrl.matches('^https://.+'))
+        && data.status in ['pending', 'accepted', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommercialOffer(data, offerId) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'priceFcfa',
+          'periodLabel',
+          'tagline',
+          'benefits',
+          'highlighted',
+          'active',
+          'isPublic',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'priceFcfa',
+          'periodLabel',
+          'tagline',
+          'benefits',
+          'highlighted',
+          'active',
+          'isPublic',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == offerId
+        && offerId in ['bronze', 'silver', 'gold']
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 60
+        && data.priceFcfa is int
+        && data.priceFcfa >= 0
+        && data.priceFcfa <= 50000000
+        && data.periodLabel is string
+        && data.periodLabel.size() >= 2
+        && data.periodLabel.size() <= 32
+        && data.tagline is string
+        && data.tagline.size() <= 140
+        && data.benefits is list
+        && data.benefits.size() >= 1
+        && data.benefits.size() <= 8
+        && data.benefits[0] is string
+        && data.benefits[0].size() <= 140
+        && data.highlighted is bool
+        && data.active is bool
+        && data.isPublic == true
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPartnerContract(data, partnerId) {
+      return data.keys().hasAll([
+          'partnerId',
+          'contractAmount',
+          'paymentStatus',
+          'notes',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'partnerId',
+          'contractAmount',
+          'paymentStatus',
+          'notes',
+          'updatedAt'
+        ])
+        && data.partnerId is string
+        && data.partnerId == partnerId
+        && isValidId(data.partnerId)
+        && data.contractAmount is int
+        && data.contractAmount >= 0
+        && data.contractAmount <= 100000000
+        && data.paymentStatus in ['unpaid', 'deposit_received', 'paid']
+        && data.notes is string
+        && data.notes.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPartnerClickStats(data, partnerId) {
+      return data.keys().hasAll(['sponsorId', 'websiteClicks', 'whatsappClicks', 'updatedAt'])
+        && data.keys().hasOnly(['sponsorId', 'websiteClicks', 'whatsappClicks', 'updatedAt'])
+        && data.sponsorId is string
+        && data.sponsorId == partnerId
+        && isValidId(data.sponsorId)
+        && data.websiteClicks is int
+        && data.websiteClicks >= 0
+        && data.websiteClicks <= 100000000
+        && data.whatsappClicks is int
+        && data.whatsappClicks >= 0
+        && data.whatsappClicks <= 100000000
         && data.updatedAt is timestamp;
     }
 
@@ -219,7 +398,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Sponsors ("Nos partenaires") — active sponsors readable publicly, full management by Admin
+    // Sponsors ("Nos partenaires") — active public showcase readable publicly, full management by Admin
     match /sponsors/{sponsorId} {
       allow get: if isValidId(sponsorId) && (resource == null || existing().active == true || isAdmin());
       allow list: if resource.data.active == true || isAdmin();
@@ -235,6 +414,78 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(sponsorId) && isAdmin();
+    }
+
+    // Partnership Applications ("Devenir partenaire") — public submission strictly with status='pending', admin-only read/manage
+    match /partnership_requests/{requestId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(requestId)
+        && isValidPartnershipRequest(incoming(), requestId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isAdmin()
+        && isValidPartnershipRequest(incoming(), requestId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // Commercial Offers (Bronze, Silver, Gold) — public read, admin-only edit
+    match /partnership_offers/{offerId} {
+      allow get: if isValidId(offerId)
+        && offerId in ['bronze', 'silver', 'gold']
+        && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true || isAdmin();
+      allow create, update: if isValidId(offerId)
+        && offerId in ['bronze', 'silver', 'gold']
+        && isAdmin()
+        && isValidCommercialOffer(incoming(), offerId)
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Private Partner Contracts & Payment Status — strictly Admin only
+    match /partner_contracts/{partnerId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isValidId(partnerId)
+        && isAdmin()
+        && isValidPartnerContract(incoming(), partnerId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(partnerId) && isAdmin();
+    }
+
+    // Partner Click Statistics — public bounded +1 increments on valid sponsors, read/delete strictly Admin only
+    match /partner_click_stats/{partnerId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(partnerId)
+        && isValidPartnerClickStats(incoming(), partnerId)
+        && exists(/databases/$(database)/documents/sponsors/$(partnerId))
+        && (
+          isAdmin()
+          || (
+            (incoming().websiteClicks == 1 && incoming().whatsappClicks == 0)
+            || (incoming().websiteClicks == 0 && incoming().whatsappClicks == 1)
+          )
+        )
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(partnerId)
+        && isValidPartnerClickStats(incoming(), partnerId)
+        && incoming().sponsorId == existing().sponsorId
+        && (
+          isAdmin()
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['websiteClicks', 'whatsappClicks', 'updatedAt'])
+            && (
+              (incoming().websiteClicks == existing().websiteClicks + 1 && incoming().whatsappClicks == existing().whatsappClicks)
+              || (incoming().whatsappClicks == existing().whatsappClicks + 1 && incoming().websiteClicks == existing().websiteClicks)
+            )
+          )
+        )
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(partnerId) && isAdmin();
     }
 
     // Web Adsterra slot config — public reads allowed for slot states, admin-only writes

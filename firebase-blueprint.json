@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Profil utilisateur authentifié DJOUMA FOOT LIVE (isolé au propriétaire uniquement).",
+      "description": "Profil utilisateur authentifié MALI SCORE (isolé au propriétaire uniquement).",
       "type": "object",
       "properties": {
         "uid": {
@@ -146,7 +146,7 @@
     },
     "SponsorAd": {
       "title": "SponsorAd",
-      "description": "Annonce partenaire ou sponsor gérée par l'administrateur pour la section Nos partenaires.",
+      "description": "Partenaire officiel affiché dans l'espace public Nos partenaires (sans aucune donnée financière privée).",
       "type": "object",
       "properties": {
         "id": {
@@ -184,6 +184,30 @@
           "type": "string",
           "enum": ["partners_section", "home_banner", "news_inline"]
         },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "promoOffer": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "offerTier": {
+          "type": "string",
+          "enum": ["bronze", "silver", "gold", "custom"]
+        },
+        "startDate": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 10
+        },
         "active": {
           "type": "boolean"
         },
@@ -213,6 +237,209 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "PartnershipRequest": {
+      "title": "PartnershipRequest",
+      "description": "Demande de partenariat soumise publiquement par une entreprise (consultation/gestion exclusivement administrateur).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "contactName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "sector": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "partnershipType": {
+          "type": "string",
+          "enum": ["bronze", "silver", "gold", "custom"]
+        },
+        "monthlyBudget": {
+          "type": "number"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "companyName",
+        "contactName",
+        "email",
+        "whatsapp",
+        "country",
+        "city",
+        "sector",
+        "partnershipType",
+        "monthlyBudget",
+        "message",
+        "logoUrl",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommercialOffer": {
+      "title": "CommercialOffer",
+      "description": "Offre commerciale Bronze, Argent ou Or modifiable par l'administrateur.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["bronze", "silver", "gold"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "priceFcfa": {
+          "type": "number"
+        },
+        "periodLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "benefits": {
+          "type": "array",
+          "description": "Liste des avantages (1 à 8 éléments)."
+        },
+        "highlighted": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "priceFcfa",
+        "periodLabel",
+        "tagline",
+        "benefits",
+        "highlighted",
+        "active",
+        "isPublic",
+        "updatedAt"
+      ]
+    },
+    "PartnerContract": {
+      "title": "PartnerContract",
+      "description": "Suivi financier privé d'un partenaire (montant du contrat et statut de paiement, administrateur uniquement).",
+      "type": "object",
+      "properties": {
+        "partnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contractAmount": {
+          "type": "number"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["unpaid", "deposit_received", "paid"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["partnerId", "contractAmount", "paymentStatus", "notes", "updatedAt"]
+    },
+    "PartnerClickStats": {
+      "title": "PartnerClickStats",
+      "description": "Statistiques de clics site web et WhatsApp par partenaire (lecture administrateur uniquement).",
+      "type": "object",
+      "properties": {
+        "sponsorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "websiteClicks": {
+          "type": "number"
+        },
+        "whatsappClicks": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["sponsorId", "websiteClicks", "whatsappClicks", "updatedAt"]
     },
     "AdSlotConfig": {
       "title": "AdSlotConfig",
@@ -290,7 +517,23 @@
     },
     "/sponsors/{sponsorId}": {
       "schema": { "$ref": "#/entities/SponsorAd" },
-      "description": "Sponsors et partenaires (lecture publique des annonces actives, gestion complète par l'administrateur)."
+      "description": "Partenaires officiels publics (lecture publique des fiches actives, gestion complète par l'administrateur)."
+    },
+    "/partnership_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/PartnershipRequest" },
+      "description": "Demandes de partenariat (dépôt public au statut En attente uniquement, lecture et gestion strictement administrateur)."
+    },
+    "/partnership_offers/{offerId}": {
+      "schema": { "$ref": "#/entities/CommercialOffer" },
+      "description": "Offres commerciales Bronze, Argent et Or (lecture publique, édition administrateur uniquement)."
+    },
+    "/partner_contracts/{partnerId}": {
+      "schema": { "$ref": "#/entities/PartnerContract" },
+      "description": "Contrats et statuts de paiement privés des partenaires (administrateur uniquement)."
+    },
+    "/partner_click_stats/{partnerId}": {
+      "schema": { "$ref": "#/entities/PartnerClickStats" },
+      "description": "Compteurs de clics site web et WhatsApp par partenaire (incrément public borné +1, lecture administrateur uniquement)."
     },
     "/ad_slots/{slotId}": {
       "schema": { "$ref": "#/entities/AdSlotConfig" },

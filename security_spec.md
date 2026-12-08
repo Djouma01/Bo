@@ -1,25 +1,19 @@
 # Security Specification — MALI SCORE Firestore Rules
 
 ## 1. Data Invariants
-1. `users/{userId}` can only be read, created, or updated by `request.auth.uid == userId` with a verified email (`email_verified == true`), and `uid`/`createdAt` are immutable after creation.
-2. `users/{userId}/preferences/{prefId}` requires the parent `users/{userId}` document to exist (Master Gate), is readable/writable strictly by the owner, and caps `favoriteClubIds` and `favoriteCompetitionIds` arrays at 50 items max.
-3. `live_cache/{cacheId}` and `competitions_catalog/{competitionId}` are public read-only sports feeds (`write: if false` for all clients; written exclusively by trusted Firebase Cloud Functions / Admin SDK).
-4. `test/connection` allows single-document `get` only for SDK health verification and forbids all writes/lists.
-5. `sponsors/{sponsorId}` exposes only active sponsors (`active == true`) to public `get`/`list` queries; full read and all create/update/delete operations are restricted to `isAdmin()` (`email_verified == true` and `email.lower() == 'coulibalydjouma199@gmail.com'`), enforcing strict keys (`hasOnly`), `https://` URLs for `targetUrl`/`logoUrl`, bounded strings, integer priority `1..999`, and server timestamps (`request.time`).
-6. `ad_slots/{slotId}` allows only `home_banner` and `news_inline`, public read when `isPublic == true`, and admin-only writes enforcing `network == 'adsterra'`, `https://` `scriptUrl`, and blocking `enabled == true` unless `publisherValidated == true` with both `zoneKey` and `scriptUrl`.
-7. No client can inject shadow fields (`isAdmin`, `role`), spoof another user's `userId`, forge server timestamps (`request.time`), or query/list private user records.
+1. `users/{userId}`, `users/{userId}/preferences/{prefId}`, `live_cache/{cacheId}`, `competitions_catalog/{competitionId}`, and `ad_slots/{slotId}` retain their existing rules without relaxation.
+2. `sponsors/{sponsorId}` exposes only public showcase fields of active official partners (`active == true`) to public `get`/`list` queries; all writes require verified `isAdmin()` (`coulibalydjouma199@gmail.com`). Private billing/contract amounts and payment statuses are intentionally isolated in `partner_contracts/{partnerId}` and never stored on `sponsors`.
+3. `partnership_requests/{requestId}` allows unauthenticated or authenticated public `create` ONLY with `status == 'pending'`, strict schema/length checks, `https://` optional `logoUrl`, and `createdAt == updatedAt == request.time`. `get`, `list`, `update`, and `delete` are strictly restricted to `isAdmin()` so companies can never read or alter other companies' applications.
+4. `partnership_offers/{offerId}` restricts document IDs to `['bronze', 'silver', 'gold']`, allows public `get`/`list` (`isPublic == true`), restricts `create`/`update` to `isAdmin()`, and forbids `delete`.
+5. `partner_contracts/{partnerId}` stores `contractAmount` and `paymentStatus` (`unpaid | deposit_received | paid`) and allows `get`, `list`, `create`, `update`, and `delete` strictly to `isAdmin()`.
+6. `partner_click_stats/{partnerId}` allows `get`, `list`, and `delete` strictly to `isAdmin()`. Public click tracking (`create`/`update`) requires the target `sponsors/{partnerId}` document to exist (`exists(...)`), validates `updatedAt == request.time`, and constrains updates strictly to incrementing either `websiteClicks` or `whatsappClicks` by `+1` per write.
 
-## 2. Adversarial Payloads Blocked (Dirty Dozen + Ads)
-1. Unauthenticated read on `/users/u1` -> DENIED.
-2. Authenticated user `u2` reading `/users/u1` (cross-user PII read) -> DENIED.
-3. Unverified user (`email_verified: false`) writing `/users/u1` or `/sponsors/s1` -> DENIED.
-4. User profile creation with shadow field `{ isAdmin: true }` -> DENIED (`hasOnly` check).
-5. User profile update attempting to mutate `uid` or `createdAt` -> DENIED.
-6. Client timestamp spoofing (`createdAt != request.time`) -> DENIED.
-7. Oversized `userId` or `sponsorId` path variable (> 128 chars or invalid chars) -> DENIED (`isValidId`).
-8. Unbounded array injection (`favoriteClubIds.size() > 50`) in preferences -> DENIED.
-9. Orphaned preferences write when parent `/users/{userId}` does not exist -> DENIED (`exists` Master Gate).
-10. Non-admin user attempting to create, edit, activate, or delete `/sponsors/{id}` or `/ad_slots/{id}` -> DENIED (`isAdmin()`).
-11. Sponsor payload containing `javascript:alert(1)` or `http://` in `targetUrl`/`logoUrl` -> DENIED (`^https://.+`).
-12. Ad slot activation (`enabled: true`) while `publisherValidated: false` -> DENIED.
-13. Public blanket `list` on `/sponsors` without `active == true` constraint -> DENIED.
+## 2. Adversarial Payloads Blocked
+1. Unauthenticated or non-admin `get`/`list` on `/partnership_requests/{id}` -> DENIED (`isAdmin()`).
+2. Public application submitted with pre-approved `status: 'accepted'` -> DENIED (`incoming().status == 'pending'`).
+3. Public application with `logoUrl: 'javascript:alert(1)'` or `http://` -> DENIED.
+4. Non-admin `get`/`list`/`write` on `/partner_contracts/{id}` -> DENIED (`isAdmin()`).
+5. Non-admin `get`/`list` on `/partner_click_stats/{id}` -> DENIED (`isAdmin()`).
+6. Forged click update jumping `websiteClicks` by `+1000` or modifying `sponsorId` -> DENIED (`+1` atomic step check).
+7. Non-admin write on `/partnership_offers/gold` or `/sponsors/{id}` or `/ad_slots/{id}` -> DENIED (`isAdmin()`).
+8. Shadow field injection (`hasOnly` check) or timestamp spoofing (`!= request.time`) on any collection -> DENIED.

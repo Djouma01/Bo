@@ -58,6 +58,7 @@ import { NotificationsCenterView } from './components/NotificationsCenterView';
 import { StatsExplorerView } from './components/StatsExplorerView';
 import { WebAdBannerSlot } from './components/WebAdSlots';
 import { PartnersSection } from './components/PartnersSection';
+import { PartnershipApplicationModal } from './components/PartnershipApplicationModal';
 import { AdminAdsModal } from './components/AdminAdsModal';
 import {
   DEFAULT_WEB_AD_SLOTS,
@@ -68,6 +69,15 @@ import {
   type WebAdSlotId,
 } from './lib/ads';
 import {
+  DEFAULT_COMMERCIAL_OFFERS,
+  type CommercialOffer,
+  type CommercialOfferId,
+  type PartnerClickStats,
+  type PartnerContract,
+  type PartnershipRequest,
+  type PartnershipTierId,
+} from './lib/partners';
+import {
   fetchCompetitionsApi,
   fetchCountriesApi,
   fetchMatchesApi,
@@ -75,8 +85,12 @@ import {
   getApiBaseUrl,
 } from './lib/apiClient';
 import {
+  deletePartnershipRequestAdmin,
   loadUserPreferencesFromFirestore,
+  recordPartnerClick,
   removeSponsorAd,
+  saveCommercialOffer,
+  savePartnerContractAdmin,
   saveSponsorAd,
   saveWebAdSlotConfig,
   signInWithGoogle,
@@ -84,10 +98,16 @@ import {
   subscribeToActiveSponsors,
   subscribeToAllSponsorsAdmin,
   subscribeToAuth,
+  subscribeToCommercialOffers,
   subscribeToLiveCacheMeta,
+  subscribeToPartnerClickStatsAdmin,
+  subscribeToPartnerContractsAdmin,
+  subscribeToPartnershipRequestsAdmin,
   subscribeToWebAdSlots,
+  submitPartnershipRequest,
   syncUserPreferencesToFirestore,
   toggleSponsorAdActive,
+  updatePartnershipRequestStatusAdmin,
 } from './lib/firebase';
 
 import {
@@ -177,8 +197,19 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState<boolean>(false);
   const [cloudSyncedAt, setCloudSyncedAt] = useState<string>('');
 
-  // Sponsors ("Nos partenaires") & Régie Web (Adsterra) State
+  // Partenaires officiels, Demandes, Offres commerciales & Régie Web (Adsterra) State
   const [sponsors, setSponsors] = useState<SponsorAd[]>([]);
+  const [commercialOffers, setCommercialOffers] = useState<
+    Record<CommercialOfferId, CommercialOffer>
+  >(DEFAULT_COMMERCIAL_OFFERS);
+  const [partnershipRequests, setPartnershipRequests] = useState<PartnershipRequest[]>([]);
+  const [partnerContracts, setPartnerContracts] = useState<Record<string, PartnerContract>>({});
+  const [partnerClickStats, setPartnerClickStats] = useState<Record<string, PartnerClickStats>>(
+    {}
+  );
+  const [showApplicationModal, setShowApplicationModal] = useState<boolean>(false);
+  const [applicationInitialTier, setApplicationInitialTier] =
+    useState<PartnershipTierId>('silver');
   const [webAdSlots, setWebAdSlots] = useState<Record<WebAdSlotId, WebAdSlotConfig>>(
     DEFAULT_WEB_AD_SLOTS
   );
@@ -457,20 +488,38 @@ export default function App() {
     return () => clearTimeout(t);
   }, [firebaseUser, favorites, notifPrefs]);
 
-  // Real-time Firestore listeners for Web Adsterra slots and Sponsors ("Nos partenaires")
+  // Real-time Firestore listeners for Web Adsterra slots, Commercial Offers and Official Partners
   useEffect(() => {
     const isAdmin = Boolean(
       firebaseUser && isAdminEmail(firebaseUser.email, firebaseUser.emailVerified)
     );
     const unsubSlots = subscribeToWebAdSlots(setWebAdSlots, isAdmin);
-    return () => unsubSlots();
+    const unsubOffers = subscribeToCommercialOffers(setCommercialOffers);
+    return () => {
+      unsubSlots();
+      unsubOffers();
+    };
   }, [firebaseUser]);
 
   useEffect(() => {
     if (firebaseUser && isAdminEmail(firebaseUser.email, firebaseUser.emailVerified)) {
       const unsubAll = subscribeToAllSponsorsAdmin(firebaseUser, setSponsors);
-      return () => unsubAll();
+      const unsubRequests = subscribeToPartnershipRequestsAdmin(
+        firebaseUser,
+        setPartnershipRequests
+      );
+      const unsubContracts = subscribeToPartnerContractsAdmin(firebaseUser, setPartnerContracts);
+      const unsubClicks = subscribeToPartnerClickStatsAdmin(firebaseUser, setPartnerClickStats);
+      return () => {
+        unsubAll();
+        unsubRequests();
+        unsubContracts();
+        unsubClicks();
+      };
     }
+    setPartnershipRequests([]);
+    setPartnerContracts({});
+    setPartnerClickStats({});
     const unsubPublic = subscribeToActiveSponsors(setSponsors);
     return () => unsubPublic();
   }, [firebaseUser]);
@@ -986,10 +1035,18 @@ export default function App() {
               );
             })()}
 
-            {/* Section « Nos partenaires » (sponsors gérés par l'administrateur) */}
+            {/* Section « Partenaires officiels » (vitrine publique + offres commerciales + demande) */}
             <PartnersSection
               sponsors={sponsors}
+              offers={commercialOffers}
               onOpenAdmin={() => setShowAdminModal(true)}
+              onOpenApplication={(tier = 'silver') => {
+                setApplicationInitialTier(tier);
+                setShowApplicationModal(true);
+              }}
+              onPartnerClick={(partnerId, target) => {
+                void recordPartnerClick(partnerId, target);
+              }}
             />
           </div>
         )}
@@ -1503,7 +1560,17 @@ export default function App() {
         />
       )}
 
-      {/* Admin Panel: Sponsors ("Nos partenaires") & Adsterra Web Slots */}
+      {/* Public Partnership Request Modal ("Devenir partenaire") */}
+      {showApplicationModal && (
+        <PartnershipApplicationModal
+          onClose={() => setShowApplicationModal(false)}
+          offers={commercialOffers}
+          initialTier={applicationInitialTier}
+          onSubmitRequest={submitPartnershipRequest}
+        />
+      )}
+
+      {/* Admin Panel: Partenaires officiels, Demandes, Offres commerciales & Adsterra Web Slots */}
       {showAdminModal && (
         <AdminAdsModal
           onClose={() => setShowAdminModal(false)}
@@ -1526,10 +1593,15 @@ export default function App() {
             }
           }}
           sponsors={sponsors}
+          offers={commercialOffers}
+          requests={partnershipRequests}
+          contracts={partnerContracts}
+          clickStats={partnerClickStats}
           webAdSlots={webAdSlots}
-          onSaveSponsor={async (draft, existing) => {
+          onSaveSponsor={async (draft, contractDraft, existing) => {
             if (!firebaseUser) throw new Error('Connexion administrateur requise.');
-            await saveSponsorAd(firebaseUser, draft, existing);
+            const partnerId = await saveSponsorAd(firebaseUser, draft, existing);
+            await savePartnerContractAdmin(firebaseUser, partnerId, contractDraft);
           }}
           onToggleSponsorActive={async (sp, nextActive) => {
             if (!firebaseUser) throw new Error('Connexion administrateur requise.');
@@ -1538,6 +1610,18 @@ export default function App() {
           onDeleteSponsor={async (sponsorId) => {
             if (!firebaseUser) throw new Error('Connexion administrateur requise.');
             await removeSponsorAd(firebaseUser, sponsorId);
+          }}
+          onUpdateRequestStatus={async (requestId, status) => {
+            if (!firebaseUser) throw new Error('Connexion administrateur requise.');
+            await updatePartnershipRequestStatusAdmin(firebaseUser, requestId, status);
+          }}
+          onDeleteRequest={async (requestId) => {
+            if (!firebaseUser) throw new Error('Connexion administrateur requise.');
+            await deletePartnershipRequestAdmin(firebaseUser, requestId);
+          }}
+          onSaveCommercialOffer={async (draft) => {
+            if (!firebaseUser) throw new Error('Connexion administrateur requise.');
+            await saveCommercialOffer(firebaseUser, draft);
           }}
           onSaveWebAdSlot={async (input) => {
             if (!firebaseUser) throw new Error('Connexion administrateur requise.');

@@ -14,6 +14,7 @@ import {
   getDoc,
   getDocFromServer,
   getFirestore,
+  increment,
   initializeFirestore,
   limit,
   onSnapshot,
@@ -39,6 +40,21 @@ import {
   type WebAdSlotConfig,
   type WebAdSlotId,
 } from './ads';
+import {
+  DEFAULT_COMMERCIAL_OFFERS,
+  buildRequestDocId,
+  validateCommercialOfferDraft,
+  validatePartnerContractDraft,
+  validatePartnershipRequestDraft,
+  type CommercialOffer,
+  type CommercialOfferId,
+  type PartnerClickStats,
+  type PartnerContract,
+  type PartnershipRequest,
+  type PartnershipRequestDraftInput,
+  type PartnershipRequestStatus,
+  type PaymentStatus,
+} from './partners';
 
 export const app = initializeApp(firebaseConfig);
 export const db = (() => {
@@ -346,11 +362,20 @@ function mapSponsorDoc(id: string, d: Record<string, any>): SponsorAd {
     description: String(d.description || ''),
     targetUrl: String(d.targetUrl || ''),
     logoUrl: String(d.logoUrl || ''),
-    badgeLabel: String(d.badgeLabel || 'Sponsor officiel'),
+    badgeLabel: String(d.badgeLabel || 'Partenaire officiel'),
     placement:
       d.placement === 'home_banner' || d.placement === 'news_inline'
         ? d.placement
         : 'partners_section',
+    category: String(d.category || ''),
+    promoOffer: String(d.promoOffer || ''),
+    whatsapp: String(d.whatsapp || ''),
+    offerTier:
+      d.offerTier === 'bronze' || d.offerTier === 'silver' || d.offerTier === 'gold'
+        ? d.offerTier
+        : 'custom',
+    startDate: String(d.startDate || ''),
+    endDate: String(d.endDate || ''),
     active: Boolean(d.active),
     priority: typeof d.priority === 'number' ? d.priority : 10,
     createdAt: mapTimestampToIso(d.createdAt),
@@ -408,13 +433,13 @@ export async function saveSponsorAd(
   user: User,
   draft: SponsorDraftInput,
   existing?: SponsorAd
-): Promise<void> {
+): Promise<string> {
   if (!isAdminEmail(user.email, user.emailVerified)) {
     throw new Error('Action réservée à l’administrateur vérifié.');
   }
   const validation = validateSponsorDraft(draft);
   if (!validation.valid || !validation.normalized) {
-    throw new Error(validation.error || 'Données du sponsor invalides.');
+    throw new Error(validation.error || 'Données du partenaire invalides.');
   }
   const data = validation.normalized;
   const sponsorId = existing?.id || buildSponsorDocId(data.name);
@@ -435,6 +460,7 @@ export async function saveSponsorAd(
         updatedAt: serverTimestamp(),
       });
     }
+    return sponsorId;
   } catch (error) {
     handleFirestoreError(error, existing ? OperationType.UPDATE : OperationType.CREATE, path);
   }
@@ -466,8 +492,320 @@ export async function removeSponsorAd(user: User, sponsorId: string): Promise<vo
   const path = `sponsors/${sponsorId}`;
   try {
     await deleteDoc(doc(db, 'sponsors', sponsorId));
+    await deleteDoc(doc(db, 'partner_contracts', sponsorId)).catch(() => undefined);
+    await deleteDoc(doc(db, 'partner_click_stats', sponsorId)).catch(() => undefined);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export function subscribeToCommercialOffers(
+  onUpdate: (offers: Record<CommercialOfferId, CommercialOffer>) => void
+): Unsubscribe {
+  const q = query(collection(db, 'partnership_offers'), where('isPublic', '==', true), limit(10));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const next: Record<CommercialOfferId, CommercialOffer> = {
+        bronze: { ...DEFAULT_COMMERCIAL_OFFERS.bronze },
+        silver: { ...DEFAULT_COMMERCIAL_OFFERS.silver },
+        gold: { ...DEFAULT_COMMERCIAL_OFFERS.gold },
+      };
+      for (const docSnap of snap.docs) {
+        const d = docSnap.data();
+        const id =
+          docSnap.id === 'bronze' || docSnap.id === 'silver' || docSnap.id === 'gold'
+            ? docSnap.id
+            : null;
+        if (!id) continue;
+        const base = DEFAULT_COMMERCIAL_OFFERS[id];
+        next[id] = {
+          id,
+          name: String(d.name || base.name),
+          priceFcfa: typeof d.priceFcfa === 'number' ? d.priceFcfa : base.priceFcfa,
+          periodLabel: String(d.periodLabel || base.periodLabel),
+          tagline: String(d.tagline || base.tagline),
+          benefits:
+            Array.isArray(d.benefits) && d.benefits.length > 0
+              ? d.benefits.map((b: unknown) => String(b))
+              : base.benefits,
+          highlighted:
+            typeof d.highlighted === 'boolean' ? d.highlighted : base.highlighted,
+          active: typeof d.active === 'boolean' ? d.active : base.active,
+          updatedAt: mapTimestampToIso(d.updatedAt),
+        };
+      }
+      onUpdate(next);
+    },
+    (error) => {
+      console.warn('Firestore partnership_offers listener fallback:', error?.message || error);
+      onUpdate({
+        bronze: { ...DEFAULT_COMMERCIAL_OFFERS.bronze },
+        silver: { ...DEFAULT_COMMERCIAL_OFFERS.silver },
+        gold: { ...DEFAULT_COMMERCIAL_OFFERS.gold },
+      });
+    }
+  );
+}
+
+export async function saveCommercialOffer(
+  user: User,
+  draft: {
+    id: CommercialOfferId;
+    name: string;
+    priceFcfa: number | string;
+    periodLabel: string;
+    tagline: string;
+    benefits: string[];
+    highlighted: boolean;
+    active: boolean;
+  }
+): Promise<void> {
+  if (!isAdminEmail(user.email, user.emailVerified)) {
+    throw new Error('Action réservée à l’administrateur vérifié.');
+  }
+  const validation = validateCommercialOfferDraft(draft);
+  if (!validation.valid || !validation.normalized) {
+    throw new Error(validation.error || 'Offre commerciale invalide.');
+  }
+  const path = `partnership_offers/${draft.id}`;
+  try {
+    await setDoc(doc(db, 'partnership_offers', draft.id), {
+      ...validation.normalized,
+      isPublic: true,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function submitPartnershipRequest(
+  draft: PartnershipRequestDraftInput
+): Promise<string> {
+  const validation = validatePartnershipRequestDraft(draft);
+  if (!validation.valid || !validation.normalized) {
+    throw new Error(validation.error || 'Veuillez vérifier les champs de votre demande.');
+  }
+  const requestId = buildRequestDocId(validation.normalized.companyName);
+  const path = `partnership_requests/${requestId}`;
+  try {
+    await setDoc(doc(db, 'partnership_requests', requestId), {
+      id: requestId,
+      ...validation.normalized,
+      status: 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return requestId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export function subscribeToPartnershipRequestsAdmin(
+  user: User,
+  onUpdate: (requests: PartnershipRequest[]) => void
+): Unsubscribe {
+  if (!isAdminEmail(user.email, user.emailVerified)) {
+    return () => undefined;
+  }
+  const q = query(collection(db, 'partnership_requests'), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items: PartnershipRequest[] = snap.docs
+        .map((docSnap) => {
+          const d = docSnap.data();
+          return {
+            id: String(d.id || docSnap.id),
+            companyName: String(d.companyName || ''),
+            contactName: String(d.contactName || ''),
+            email: String(d.email || ''),
+            whatsapp: String(d.whatsapp || ''),
+            country: String(d.country || ''),
+            city: String(d.city || ''),
+            sector: String(d.sector || ''),
+            partnershipType:
+              d.partnershipType === 'bronze' ||
+              d.partnershipType === 'silver' ||
+              d.partnershipType === 'gold'
+                ? d.partnershipType
+                : 'custom',
+            monthlyBudget: typeof d.monthlyBudget === 'number' ? d.monthlyBudget : 0,
+            message: String(d.message || ''),
+            logoUrl: String(d.logoUrl || ''),
+            status:
+              d.status === 'accepted' || d.status === 'rejected' ? d.status : 'pending',
+            createdAt: mapTimestampToIso(d.createdAt),
+            updatedAt: mapTimestampToIso(d.updatedAt),
+          };
+        })
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      onUpdate(items);
+    },
+    (error) => {
+      console.warn('Firestore admin partnership_requests warning:', error?.message || error);
+    }
+  );
+}
+
+export async function updatePartnershipRequestStatusAdmin(
+  user: User,
+  requestId: string,
+  status: PartnershipRequestStatus
+): Promise<void> {
+  if (!isAdminEmail(user.email, user.emailVerified)) {
+    throw new Error('Action réservée à l’administrateur vérifié.');
+  }
+  const path = `partnership_requests/${requestId}`;
+  try {
+    await updateDoc(doc(db, 'partnership_requests', requestId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deletePartnershipRequestAdmin(
+  user: User,
+  requestId: string
+): Promise<void> {
+  if (!isAdminEmail(user.email, user.emailVerified)) {
+    throw new Error('Action réservée à l’administrateur vérifié.');
+  }
+  const path = `partnership_requests/${requestId}`;
+  try {
+    await deleteDoc(doc(db, 'partnership_requests', requestId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export function subscribeToPartnerContractsAdmin(
+  user: User,
+  onUpdate: (contracts: Record<string, PartnerContract>) => void
+): Unsubscribe {
+  if (!isAdminEmail(user.email, user.emailVerified)) {
+    return () => undefined;
+  }
+  const q = query(collection(db, 'partner_contracts'), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const next: Record<string, PartnerContract> = {};
+      for (const docSnap of snap.docs) {
+        const d = docSnap.data();
+        const paymentStatus: PaymentStatus =
+          d.paymentStatus === 'paid' || d.paymentStatus === 'deposit_received'
+            ? d.paymentStatus
+            : 'unpaid';
+        next[docSnap.id] = {
+          partnerId: String(d.partnerId || docSnap.id),
+          contractAmount: typeof d.contractAmount === 'number' ? d.contractAmount : 0,
+          paymentStatus,
+          notes: String(d.notes || ''),
+          updatedAt: mapTimestampToIso(d.updatedAt),
+        };
+      }
+      onUpdate(next);
+    },
+    (error) => {
+      console.warn('Firestore admin partner_contracts warning:', error?.message || error);
+    }
+  );
+}
+
+export async function savePartnerContractAdmin(
+  user: User,
+  partnerId: string,
+  draft: { contractAmount: number | string; paymentStatus: PaymentStatus; notes?: string }
+): Promise<void> {
+  if (!isAdminEmail(user.email, user.emailVerified)) {
+    throw new Error('Action réservée à l’administrateur vérifié.');
+  }
+  const validation = validatePartnerContractDraft({
+    partnerId,
+    contractAmount: draft.contractAmount,
+    paymentStatus: draft.paymentStatus,
+    notes: draft.notes,
+  });
+  if (!validation.valid || !validation.normalized) {
+    throw new Error(validation.error || 'Données du contrat invalides.');
+  }
+  const path = `partner_contracts/${partnerId}`;
+  try {
+    await setDoc(doc(db, 'partner_contracts', partnerId), {
+      ...validation.normalized,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeToPartnerClickStatsAdmin(
+  user: User,
+  onUpdate: (stats: Record<string, PartnerClickStats>) => void
+): Unsubscribe {
+  if (!isAdminEmail(user.email, user.emailVerified)) {
+    return () => undefined;
+  }
+  const q = query(collection(db, 'partner_click_stats'), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const next: Record<string, PartnerClickStats> = {};
+      for (const docSnap of snap.docs) {
+        const d = docSnap.data();
+        next[docSnap.id] = {
+          sponsorId: String(d.sponsorId || docSnap.id),
+          websiteClicks: typeof d.websiteClicks === 'number' ? d.websiteClicks : 0,
+          whatsappClicks: typeof d.whatsappClicks === 'number' ? d.whatsappClicks : 0,
+          updatedAt: mapTimestampToIso(d.updatedAt),
+        };
+      }
+      onUpdate(next);
+    },
+    (error) => {
+      console.warn('Firestore admin partner_click_stats warning:', error?.message || error);
+    }
+  );
+}
+
+export async function recordPartnerClick(
+  sponsorId: string,
+  target: 'website' | 'whatsapp'
+): Promise<void> {
+  const safeId = String(sponsorId || '').trim();
+  if (!safeId || !/^[a-zA-Z0-9_-]{1,128}$/.test(safeId)) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+  const ref = doc(db, 'partner_click_stats', safeId);
+  try {
+    await updateDoc(ref, {
+      ...(target === 'website'
+        ? { websiteClicks: increment(1) }
+        : { whatsappClicks: increment(1) }),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error: any) {
+    const code = String(error?.code || '').toLowerCase();
+    const msg = String(error?.message || '').toLowerCase();
+    if (code.includes('not-found') || msg.includes('no document to update')) {
+      try {
+        await setDoc(ref, {
+          sponsorId: safeId,
+          websiteClicks: target === 'website' ? 1 : 0,
+          whatsappClicks: target === 'whatsapp' ? 1 : 0,
+          updatedAt: serverTimestamp(),
+        });
+      } catch {
+        // Non-blocking best-effort click metric
+      }
+    }
   }
 }
 

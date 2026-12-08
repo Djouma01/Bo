@@ -25,6 +25,12 @@ export interface SponsorAd {
   logoUrl: string;
   badgeLabel: string;
   placement: SponsorPlacement;
+  category: string;
+  promoOffer: string;
+  whatsapp: string;
+  offerTier: 'bronze' | 'silver' | 'gold' | 'custom';
+  startDate: string;
+  endDate: string;
   active: boolean;
   priority: number;
   createdAt: string;
@@ -40,6 +46,12 @@ export interface SponsorDraftInput {
   logoUrl: string;
   badgeLabel: string;
   placement: SponsorPlacement;
+  category?: string;
+  promoOffer?: string;
+  whatsapp?: string;
+  offerTier?: 'bronze' | 'silver' | 'gold' | 'custom';
+  startDate?: string;
+  endDate?: string;
   active: boolean;
   priority: number;
 }
@@ -317,6 +329,13 @@ export function formatFirestoreWriteError(error: unknown): string {
   return innerError || 'Erreur lors de la sauvegarde.';
 }
 
+function isYmdString(val: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+  const [y, m, d] = val.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 export function validateSponsorDraft(input: SponsorDraftInput): {
   valid: boolean;
   error?: string;
@@ -325,15 +344,20 @@ export function validateSponsorDraft(input: SponsorDraftInput): {
   const name = String(input.name || '').trim();
   const tagline = String(input.tagline || '').trim();
   const description = String(input.description || '').trim();
-  const badgeLabel = String(input.badgeLabel || '').trim() || 'Sponsor officiel';
+  const badgeLabel = String(input.badgeLabel || '').trim() || 'Partenaire officiel';
   const safeTarget = sanitizeSafeHttpsUrl(input.targetUrl);
   const rawLogo = String(input.logoUrl || '').trim();
   const safeLogo = rawLogo ? sanitizeSafeHttpsUrl(rawLogo) : '';
+  const category = String(input.category || '').trim();
+  const promoOffer = String(input.promoOffer || '').trim();
+  const whatsapp = String(input.whatsapp || '').trim();
+  const startDate = String(input.startDate || '').trim();
+  const endDate = String(input.endDate || '').trim();
 
   if (name.length < 2 || name.length > 80) {
     return {
       valid: false,
-      error: 'Le nom du sponsor doit contenir entre 2 et 80 caractères.',
+      error: 'Le nom du partenaire doit contenir entre 2 et 80 caractères.',
     };
   }
   if (tagline.length > 120) {
@@ -354,10 +378,49 @@ export function validateSponsorDraft(input: SponsorDraftInput): {
       error: 'Le libellé du badge ne doit pas dépasser 32 caractères.',
     };
   }
+  if (category.length > 60) {
+    return {
+      valid: false,
+      error: "La catégorie d'activité ne doit pas dépasser 60 caractères.",
+    };
+  }
+  if (promoOffer.length > 140) {
+    return {
+      valid: false,
+      error: "L'offre promotionnelle ne doit pas dépasser 140 caractères.",
+    };
+  }
+  if (whatsapp) {
+    const waDigits = whatsapp.replace(/[^\d]/g, '');
+    if (whatsapp.length > 32 || waDigits.length < 8 || waDigits.length > 15) {
+      return {
+        valid: false,
+        error: 'Le numéro WhatsApp doit contenir entre 8 et 15 chiffres.',
+      };
+    }
+  }
+  if (startDate && !isYmdString(startDate)) {
+    return {
+      valid: false,
+      error: 'La date de début doit être au format AAAA-MM-JJ.',
+    };
+  }
+  if (endDate && !isYmdString(endDate)) {
+    return {
+      valid: false,
+      error: 'La date de fin doit être au format AAAA-MM-JJ.',
+    };
+  }
+  if (startDate && endDate && startDate > endDate) {
+    return {
+      valid: false,
+      error: 'La date de fin du partenariat doit être postérieure ou égale à la date de début.',
+    };
+  }
   if (!safeTarget) {
     return {
       valid: false,
-      error: 'Le lien de destination du sponsor doit être une URL https:// valide.',
+      error: 'Le lien du site web doit être une URL https:// valide.',
     };
   }
   if (rawLogo && !safeLogo) {
@@ -378,6 +441,11 @@ export function validateSponsorDraft(input: SponsorDraftInput): {
       ? input.placement
       : 'partners_section';
 
+  const offerTier: SponsorAd['offerTier'] =
+    input.offerTier === 'bronze' || input.offerTier === 'silver' || input.offerTier === 'gold'
+      ? input.offerTier
+      : 'custom';
+
   return {
     valid: true,
     normalized: {
@@ -388,15 +456,35 @@ export function validateSponsorDraft(input: SponsorDraftInput): {
       logoUrl: safeLogo || '',
       badgeLabel,
       placement,
+      category,
+      promoOffer,
+      whatsapp,
+      offerTier,
+      startDate,
+      endDate,
       active: Boolean(input.active),
       priority,
     },
   };
 }
 
-export function getActivePartners(sponsors: SponsorAd[]): SponsorAd[] {
+export function getActivePartners(sponsors: SponsorAd[], todayYmd?: string): SponsorAd[] {
+  const now = new Date();
+  const today =
+    todayYmd ||
+    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+
   return sponsors
-    .filter((s) => s.active && sanitizeSafeHttpsUrl(s.targetUrl) !== null)
+    .filter((s) => {
+      if (!s.active || sanitizeSafeHttpsUrl(s.targetUrl) === null) return false;
+      const start = String(s.startDate || '').trim();
+      const end = String(s.endDate || '').trim();
+      if (start && isYmdString(start) && today < start) return false;
+      if (end && isYmdString(end) && today > end) return false;
+      return true;
+    })
     .slice()
     .sort((a, b) => {
       if (a.priority !== b.priority) return a.priority - b.priority;
