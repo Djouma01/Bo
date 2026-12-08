@@ -1564,6 +1564,16 @@ export default function App() {
       {showApplicationModal && (
         <PartnershipApplicationModal
           onClose={() => setShowApplicationModal(false)}
+          user={firebaseUser}
+          authLoading={authLoading}
+          onSignInGoogle={async () => {
+            setAuthLoading(true);
+            try {
+              return await signInWithGoogle();
+            } finally {
+              setAuthLoading(false);
+            }
+          }}
           offers={commercialOffers}
           initialTier={applicationInitialTier}
           onSubmitRequest={submitPartnershipRequest}

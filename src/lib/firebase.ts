@@ -44,6 +44,7 @@ import {
   DEFAULT_COMMERCIAL_OFFERS,
   buildRequestDocId,
   validateCommercialOfferDraft,
+  validateGooglePartnershipAuth,
   validatePartnerContractDraft,
   validatePartnershipRequestDraft,
   type CommercialOffer,
@@ -583,6 +584,27 @@ export async function saveCommercialOffer(
 export async function submitPartnershipRequest(
   draft: PartnershipRequestDraftInput
 ): Promise<string> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Connexion avec un compte Google obligatoire pour envoyer une demande.');
+  }
+  const hasGoogleProvider =
+    Array.isArray(currentUser.providerData) &&
+    currentUser.providerData.some((provider) => provider?.providerId === 'google.com');
+  const authCheck = validateGooglePartnershipAuth({
+    uid: currentUser.uid,
+    email: currentUser.email,
+    emailVerified: currentUser.emailVerified,
+    isAnonymous: currentUser.isAnonymous,
+    providerData: hasGoogleProvider ? currentUser.providerData : [],
+  });
+  if (!authCheck.allowed) {
+    throw new Error(
+      authCheck.error ||
+        'Connexion Google vérifiée obligatoire pour envoyer une demande de partenariat.'
+    );
+  }
+
   const validation = validatePartnershipRequestDraft(draft);
   if (!validation.valid || !validation.normalized) {
     throw new Error(validation.error || 'Veuillez vérifier les champs de votre demande.');

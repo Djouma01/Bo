@@ -472,3 +472,76 @@ export function validatePartnerContractDraft(input: {
     },
   };
 }
+
+export interface AuthUserIdentityLike {
+  uid?: string | null;
+  email?: string | null;
+  emailVerified?: boolean | null;
+  isAnonymous?: boolean | null;
+  providerData?: ReadonlyArray<{ providerId?: string | null }> | null;
+}
+
+export function hasGoogleAuthProvider(
+  providerData?: ReadonlyArray<{ providerId?: string | null }> | null
+): boolean {
+  return (
+    Array.isArray(providerData) &&
+    providerData.some((provider) => provider?.providerId === 'google.com')
+  );
+}
+
+export function validateGooglePartnershipAuth(
+  user: AuthUserIdentityLike | null | undefined
+): { allowed: boolean; error?: string } {
+  if (!user || user.isAnonymous) {
+    return {
+      allowed: false,
+      error:
+        'Connexion avec un compte Google obligatoire pour envoyer une demande de partenariat.',
+    };
+  }
+  if (!user.emailVerified) {
+    return {
+      allowed: false,
+      error:
+        'Votre adresse e-mail Google doit être vérifiée pour envoyer une demande de partenariat.',
+    };
+  }
+  if (!hasGoogleAuthProvider(user.providerData)) {
+    return {
+      allowed: false,
+      error:
+        'Seule la connexion via un compte Google (google.com) est autorisée pour soumettre une demande.',
+    };
+  }
+  return { allowed: true };
+}
+
+export async function executeSubmitPartnershipRequest(
+  currentUser: AuthUserIdentityLike | null | undefined,
+  draft: PartnershipRequestDraftInput,
+  writeRequest: (
+    requestId: string,
+    payload: Omit<PartnershipRequest, 'id' | 'status' | 'createdAt' | 'updatedAt'> & {
+      id: string;
+      status: 'pending';
+    }
+  ) => Promise<void>
+): Promise<string> {
+  const authCheck = validateGooglePartnershipAuth(currentUser);
+  if (!authCheck.allowed) {
+    throw new Error(authCheck.error || 'Connexion Google requise.');
+  }
+  const validation = validatePartnershipRequestDraft(draft);
+  if (!validation.valid || !validation.normalized) {
+    throw new Error(validation.error || 'Veuillez vérifier les champs de votre demande.');
+  }
+  const requestId = buildRequestDocId(validation.normalized.companyName);
+  await writeRequest(requestId, {
+    id: requestId,
+    ...validation.normalized,
+    status: 'pending',
+  });
+  return requestId;
+}
+

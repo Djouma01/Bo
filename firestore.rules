@@ -27,6 +27,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isVerifiedGoogleUser() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -416,10 +422,11 @@ service cloud.firestore {
       allow delete: if isValidId(sponsorId) && isAdmin();
     }
 
-    // Partnership Applications ("Devenir partenaire") — public submission strictly with status='pending', admin-only read/manage
+    // Partnership Applications ("Devenir partenaire") — verified Google Auth users only on create (status='pending'), admin-only read/manage
     match /partnership_requests/{requestId} {
       allow get, list: if isAdmin();
       allow create: if isValidId(requestId)
+        && isVerifiedGoogleUser()
         && isValidPartnershipRequest(incoming(), requestId)
         && incoming().status == 'pending'
         && incoming().createdAt == request.time

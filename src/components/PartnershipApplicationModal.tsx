@@ -1,20 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Handshake, Send, X } from 'lucide-react';
+import type { User } from 'firebase/auth';
+import { CheckCircle2, Handshake, LogIn, Send, ShieldCheck, X } from 'lucide-react';
 import { formatFirestoreWriteError } from '../lib/ads';
 import {
   PARTNER_CATEGORIES,
   formatFcfaAmount,
   getPartnershipTypeLabel,
+  validateGooglePartnershipAuth,
   validatePartnershipRequestDraft,
   type CommercialOffer,
   type CommercialOfferId,
   type PartnershipRequestDraftInput,
   type PartnershipTierId,
 } from '../lib/partners';
-import { BRAND_NAME } from '../lib/brand';
+import { BRAND_LOGO_SRC, BRAND_NAME } from '../lib/brand';
 
 interface PartnershipApplicationModalProps {
   onClose: () => void;
+  user: User | null;
+  authLoading: boolean;
+  onSignInGoogle: () => Promise<User | null | void>;
   offers: Record<CommercialOfferId, CommercialOffer>;
   initialTier?: PartnershipTierId;
   onSubmitRequest: (draft: PartnershipRequestDraftInput) => Promise<string>;
@@ -22,6 +27,9 @@ interface PartnershipApplicationModalProps {
 
 export const PartnershipApplicationModal: React.FC<PartnershipApplicationModalProps> = ({
   onClose,
+  user,
+  authLoading,
+  onSignInGoogle,
   offers,
   initialTier = 'silver',
   onSubmitRequest,
@@ -34,7 +42,7 @@ export const PartnershipApplicationModal: React.FC<PartnershipApplicationModalPr
   const [form, setForm] = useState<PartnershipRequestDraftInput>({
     companyName: '',
     contactName: '',
-    email: '',
+    email: user?.email || '',
     whatsapp: '',
     country: 'Mali',
     city: 'Bamako',
@@ -46,7 +54,10 @@ export const PartnershipApplicationModal: React.FC<PartnershipApplicationModalPr
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+
+  const authCheck = validateGooglePartnershipAuth(user);
 
   useEffect(() => {
     const budget =
@@ -59,6 +70,27 @@ export const PartnershipApplicationModal: React.FC<PartnershipApplicationModalPr
       monthlyBudget: budget,
     }));
   }, [initialTier, offers]);
+
+  useEffect(() => {
+    if (user?.email) {
+      setForm((prev) => (prev.email ? prev : { ...prev, email: user.email || '' }));
+    }
+  }, [user?.email]);
+
+  const handleGoogleSignIn = async () => {
+    setAuthNotice(null);
+    setError(null);
+    try {
+      const signedInUser = await onSignInGoogle();
+      if (!signedInUser) {
+        setAuthNotice(
+          'Connexion Google annulée ou fenêtre fermée avant la validation. Cliquez à nouveau pour vous connecter.'
+        );
+      }
+    } catch (err: any) {
+      setAuthNotice(err?.message || 'Connexion Google impossible pour le moment.');
+    }
+  };
 
   const handleSelectTier = (tier: PartnershipTierId) => {
     const suggested =
@@ -131,7 +163,56 @@ export const PartnershipApplicationModal: React.FC<PartnershipApplicationModalPr
         </div>
 
         <div className="flex-1 overflow-y-auto p-5">
-          {submittedRef ? (
+          {!authCheck.allowed ? (
+            <div
+              data-testid="partnership-google-auth-gate"
+              className="rounded-2xl bg-[#151520] border border-emerald-500/25 p-6 text-center space-y-4"
+            >
+              <img
+                src={BRAND_LOGO_SRC}
+                alt={`Logo ${BRAND_NAME}`}
+                className="w-16 h-16 rounded-2xl object-cover mx-auto border border-emerald-500/40"
+              />
+              <div className="space-y-2 max-w-md mx-auto">
+                <h3 className="text-base font-semibold text-white flex items-center justify-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#14B53A] shrink-0" aria-hidden="true" />
+                  Connexion Google obligatoire
+                </h3>
+                <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                  {user
+                    ? authCheck.error
+                    : `Pour éviter les demandes abusives et vérifier l'identité des entreprises, la connexion avec un compte Google est obligatoire avant d'envoyer une demande de partenariat sur ${BRAND_NAME}.`}
+                </p>
+              </div>
+              {authNotice && (
+                <p
+                  role="alert"
+                  className="text-xs text-amber-200 bg-amber-500/15 border border-amber-500/35 rounded-xl px-3.5 py-2.5 max-w-md mx-auto leading-relaxed"
+                >
+                  {authNotice}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={authLoading}
+                  onClick={handleGoogleSignIn}
+                  data-testid="partnership-google-signin-btn"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#14B53A] hover:bg-emerald-600 disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+                >
+                  <LogIn className="w-4 h-4" aria-hidden="true" />
+                  <span>{authLoading ? 'Connexion en cours...' : 'Se connecter avec Google'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/6 hover:bg-white/10 text-xs font-medium text-zinc-300 transition-colors"
+                >
+                  Fermer
+                </button>
+              </div>
+            </div>
+          ) : submittedRef ? (
             <div
               data-testid="partnership-request-confirmation"
               className="py-6 px-4 text-center space-y-4"
@@ -164,6 +245,12 @@ export const PartnershipApplicationModal: React.FC<PartnershipApplicationModalPr
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4" data-testid="partnership-request-form">
+              <div className="rounded-xl bg-[#151520] border border-emerald-500/25 px-3.5 py-2.5 flex items-center gap-2 text-xs text-zinc-300">
+                <CheckCircle2 className="w-4 h-4 text-[#14B53A] shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  Compte Google vérifié : <strong className="text-white">{user?.email}</strong>
+                </span>
+              </div>
               {error && (
                 <div
                   role="alert"

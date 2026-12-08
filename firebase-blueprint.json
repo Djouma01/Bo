@@ -240,7 +240,7 @@
     },
     "PartnershipRequest": {
       "title": "PartnershipRequest",
-      "description": "Demande de partenariat soumise publiquement par une entreprise (consultation/gestion exclusivement administrateur).",
+      "description": "Demande de partenariat soumise par un utilisateur Google vérifié (consultation/gestion exclusivement administrateur).",
       "type": "object",
       "properties": {
         "id": {
@@ -521,7 +521,7 @@
     },
     "/partnership_requests/{requestId}": {
       "schema": { "$ref": "#/entities/PartnershipRequest" },
-      "description": "Demandes de partenariat (dépôt public au statut En attente uniquement, lecture et gestion strictement administrateur)."
+      "description": "Demandes de partenariat (dépôt réservé aux comptes Google vérifiés au statut En attente uniquement, lecture et gestion strictement administrateur)."
     },
     "/partnership_offers/{offerId}": {
       "schema": { "$ref": "#/entities/CommercialOffer" },

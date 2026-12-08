@@ -4,6 +4,7 @@ import {
   DEFAULT_COMMERCIAL_OFFERS,
   buildRequestDocId,
   buildWhatsAppUrl,
+  executeSubmitPartnershipRequest,
   formatFcfaAmount,
   formatPartnerValidityFr,
   getPaymentStatusLabel,
@@ -11,10 +12,11 @@ import {
   isPartnerCurrentlyValid,
   normalizeWhatsAppNumber,
   validateCommercialOfferDraft,
+  validateGooglePartnershipAuth,
   validatePartnerContractDraft,
   validatePartnershipRequestDraft,
 } from './partners';
-import { getActivePartners, validateSponsorDraft, type SponsorAd } from './ads';
+import { getActivePartners, isAdminEmail, validateSponsorDraft, type SponsorAd } from './ads';
 
 test('WhatsApp normalizer and URL builder produce safe wa.me links and reject invalid inputs', () => {
   assert.equal(normalizeWhatsAppNumber('+223 70 12 34 56'), '22370123456');
@@ -236,3 +238,112 @@ test('validateSponsorDraft rejects endDate earlier than startDate and validates 
   assert.equal(validSponsor.valid, true);
   assert.equal(validSponsor.normalized?.offerTier, 'silver');
 });
+
+test('partnership request submission blocks anonymous/unverified/non-Google users and allows verified Google users', async () => {
+  const sampleDraft = {
+    companyName: 'Mali Telecom Plus',
+    contactName: 'Amadou Traoré',
+    email: 'amadou@malitelecom.ml',
+    whatsapp: '+223 76 11 22 33',
+    country: 'Mali',
+    city: 'Bamako',
+    sector: 'Télécommunications',
+    partnershipType: 'silver' as const,
+    monthlyBudget: 35000,
+    message: 'Demande de partenariat officiel avec notre entreprise basée à Bamako.',
+    logoUrl: 'https://malitelecom.ml/logo.png',
+  };
+
+  let writeCount = 0;
+  const mockWrite = async () => {
+    writeCount += 1;
+  };
+
+  // Anonymous / null user
+  assert.equal(validateGooglePartnershipAuth(null).allowed, false);
+  assert.equal(
+    validateGooglePartnershipAuth({
+      uid: 'anon1',
+      isAnonymous: true,
+      emailVerified: false,
+      providerData: [],
+    }).allowed,
+    false
+  );
+  await assert.rejects(
+    executeSubmitPartnershipRequest(null, sampleDraft, mockWrite),
+    /Google/i
+  );
+  await assert.rejects(
+    executeSubmitPartnershipRequest(
+      { uid: 'anon1', isAnonymous: true, emailVerified: true, providerData: [{ providerId: 'google.com' }] },
+      sampleDraft,
+      mockWrite
+    ),
+    /Google/i
+  );
+
+  // Unverified Google user
+  await assert.rejects(
+    executeSubmitPartnershipRequest(
+      {
+        uid: 'u2',
+        email: 'user@gmail.com',
+        emailVerified: false,
+        isAnonymous: false,
+        providerData: [{ providerId: 'google.com' }],
+      },
+      sampleDraft,
+      mockWrite
+    ),
+    /vérifiée/i
+  );
+
+  // Non-Google provider (e.g. password)
+  await assert.rejects(
+    executeSubmitPartnershipRequest(
+      {
+        uid: 'u3',
+        email: 'user@example.com',
+        emailVerified: true,
+        isAnonymous: false,
+        providerData: [{ providerId: 'password' }],
+      },
+      sampleDraft,
+      mockWrite
+    ),
+    /google\.com/i
+  );
+
+  assert.equal(writeCount, 0);
+
+  // Verified Google user succeeds and writes status='pending'
+  let capturedPayload: Record<string, unknown> | null = null;
+  const reqId = await executeSubmitPartnershipRequest(
+    {
+      uid: 'google-uid-1',
+      email: 'entreprise@gmail.com',
+      emailVerified: true,
+      isAnonymous: false,
+      providerData: [{ providerId: 'google.com' }],
+    },
+    sampleDraft,
+    async (_id, payload) => {
+      writeCount += 1;
+      capturedPayload = payload as Record<string, unknown>;
+    }
+  );
+
+  assert.match(reqId, /^req_mali_telecom_plus_/);
+  assert.equal(writeCount, 1);
+  assert.equal(capturedPayload?.['status'], 'pending');
+  assert.equal(capturedPayload?.['companyName'], 'Mali Telecom Plus');
+});
+
+test('admin access remains strictly restricted to verified coulibalydjouma199@gmail.com', () => {
+  assert.equal(isAdminEmail('coulibalydjouma199@gmail.com', true), true);
+  assert.equal(isAdminEmail('coulibalydjouma199@gmail.com', false), false);
+  assert.equal(isAdminEmail('autre.utilisateur@gmail.com', true), false);
+  assert.equal(isAdminEmail(null, true), false);
+});
+
