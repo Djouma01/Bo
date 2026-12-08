@@ -475,42 +475,64 @@ export function subscribeToWebAdSlots(
   onUpdate: (slots: Record<WebAdSlotId, WebAdSlotConfig>) => void,
   isAdmin = false
 ): Unsubscribe {
-  const path = 'ad_slots';
-  const q = isAdmin
-    ? query(collection(db, 'ad_slots'), limit(10))
-    : query(collection(db, 'ad_slots'), where('isPublic', '==', true), limit(10));
-  return onSnapshot(
-    q,
-    (snap) => {
-      const next: Record<WebAdSlotId, WebAdSlotConfig> = {
-        home_banner: { ...DEFAULT_WEB_AD_SLOTS.home_banner },
-        news_inline: { ...DEFAULT_WEB_AD_SLOTS.news_inline },
-      };
-      for (const docSnap of snap.docs) {
-        const d = docSnap.data();
-        const id = docSnap.id === 'news_inline' ? 'news_inline' : docSnap.id === 'home_banner' ? 'home_banner' : null;
-        if (!id) continue;
-        next[id] = {
-          id,
-          label: DEFAULT_WEB_AD_SLOTS[id].label,
-          network: 'adsterra',
-          publisherValidated: Boolean(d.publisherValidated),
-          enabled: Boolean(d.enabled),
-          zoneKey: String(d.zoneKey || ''),
-          scriptUrl: String(d.scriptUrl || ''),
-          formatLabel: DEFAULT_WEB_AD_SLOTS[id].formatLabel,
-          updatedAt: mapTimestampToIso(d.updatedAt),
+  let activeUnsub: Unsubscribe | null = null;
+  let disposed = false;
+
+  const attach = (useAdminQuery: boolean) => {
+    const q = useAdminQuery
+      ? query(collection(db, 'ad_slots'), limit(10))
+      : query(collection(db, 'ad_slots'), where('isPublic', '==', true), limit(10));
+
+    activeUnsub = onSnapshot(
+      q,
+      (snap) => {
+        const next: Record<WebAdSlotId, WebAdSlotConfig> = {
+          home_banner: { ...DEFAULT_WEB_AD_SLOTS.home_banner },
+          news_inline: { ...DEFAULT_WEB_AD_SLOTS.news_inline },
         };
+        for (const docSnap of snap.docs) {
+          const d = docSnap.data();
+          const id =
+            docSnap.id === 'news_inline'
+              ? 'news_inline'
+              : docSnap.id === 'home_banner'
+              ? 'home_banner'
+              : null;
+          if (!id) continue;
+          next[id] = {
+            id,
+            label: DEFAULT_WEB_AD_SLOTS[id].label,
+            network: 'adsterra',
+            publisherValidated: Boolean(d.publisherValidated),
+            enabled: Boolean(d.enabled),
+            zoneKey: String(d.zoneKey || ''),
+            scriptUrl: String(d.scriptUrl || ''),
+            formatLabel: DEFAULT_WEB_AD_SLOTS[id].formatLabel,
+            updatedAt: mapTimestampToIso(d.updatedAt),
+          };
+        }
+        onUpdate(next);
+      },
+      (error) => {
+        console.warn('Firestore ad_slots listener warning:', error?.message || error);
+        if (
+          useAdminQuery &&
+          !disposed &&
+          String(error?.message || '').toLowerCase().includes('permission')
+        ) {
+          activeUnsub?.();
+          attach(false);
+        }
       }
-      onUpdate(next);
-    },
-    (error) => {
-      console.warn('Firestore ad_slots listener warning:', error?.message || error);
-      if (String(error?.message || '').toLowerCase().includes('permission')) {
-        handleFirestoreError(error, OperationType.LIST, path);
-      }
-    }
-  );
+    );
+  };
+
+  attach(isAdmin);
+
+  return () => {
+    disposed = true;
+    activeUnsub?.();
+  };
 }
 
 export async function saveWebAdSlotConfig(

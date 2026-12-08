@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   ADMIN_EMAIL,
   DEFAULT_WEB_AD_SLOTS,
+  buildAdsterraIframeHtml,
   buildSponsorDocId,
   canRenderLiveWebAd,
   doesAdsterraScriptMatchKey,
+  extractAdsterraHexKey,
   formatFirestoreWriteError,
   getActivePartners,
   getWebAdSlotDimensions,
@@ -84,6 +86,46 @@ test('canRenderLiveWebAd activates only when online, validated, enabled, and val
     scriptUrl: NEWS_URL,
   };
   assert.equal(canRenderLiveWebAd(mismatchedSlot, true), false);
+
+  const numericZoneSlot = {
+    ...DEFAULT_WEB_AD_SLOTS.home_banner,
+    publisherValidated: true,
+    enabled: true,
+    zoneKey: '28451934',
+    scriptUrl: HOME_URL,
+  };
+  assert.equal(canRenderLiveWebAd(numericZoneSlot, true), true);
+
+  const urlEmbeddedKeySlot = {
+    ...DEFAULT_WEB_AD_SLOTS.news_inline,
+    publisherValidated: true,
+    enabled: true,
+    zoneKey: '',
+    scriptUrl: NEWS_URL,
+  };
+  assert.equal(canRenderLiveWebAd(urlEmbeddedKeySlot, true), true);
+  assert.equal(extractAdsterraHexKey(NEWS_URL), NEWS_KEY);
+});
+
+test('buildAdsterraIframeHtml generates isolated 320x50 and 468x60 dark-transparent iframe payloads only for valid HTTPS tags', () => {
+  const homeHtml = buildAdsterraIframeHtml('home_banner', HOME_KEY, HOME_URL);
+  assert.ok(homeHtml);
+  assert.match(homeHtml, /<meta name="color-scheme" content="dark">/);
+  assert.match(homeHtml, /color-scheme:dark/);
+  assert.match(homeHtml, /"width":320/);
+  assert.match(homeHtml, /"height":50/);
+  assert.match(homeHtml, /"format":"iframe"/);
+  assert.match(homeHtml, /d314fd5429ea21791b7f1ec47f7cec0d/);
+
+  const newsHtml = buildAdsterraIframeHtml('news_inline', NEWS_KEY, NEWS_URL);
+  assert.ok(newsHtml);
+  assert.match(newsHtml, /<meta name="color-scheme" content="dark">/);
+  assert.match(newsHtml, /"width":468/);
+  assert.match(newsHtml, /"height":60/);
+  assert.match(newsHtml, /ec7ff35ac8710886d8367b7ad4b57539/);
+
+  assert.equal(buildAdsterraIframeHtml('home_banner', HOME_KEY, 'http://bad.example.com/ad.js'), null);
+  assert.equal(buildAdsterraIframeHtml('home_banner', '', 'https://example.com/no-key.js'), null);
 });
 
 test('sanitizeSafeHttpsUrl strictly enforces https URLs and blocks javascript/http XSS vectors', () => {

@@ -116,6 +116,11 @@ export function isValidAdsterraZoneKey(key: string): boolean {
   return /^[a-zA-Z0-9_-]{6,64}$/.test(trimmed);
 }
 
+export function extractAdsterraHexKey(raw: string): string {
+  const match = String(raw || '').match(/(?:^|\/)([a-f0-9]{32})(?:\/|$|\?)/i);
+  return match ? match[1].toLowerCase() : '';
+}
+
 export function doesAdsterraScriptMatchKey(zoneKey: string, scriptUrl: string): boolean {
   const key = String(zoneKey || '').trim().toLowerCase();
   const url = String(scriptUrl || '').trim().toLowerCase();
@@ -124,10 +129,10 @@ export function doesAdsterraScriptMatchKey(zoneKey: string, scriptUrl: string): 
   const isHex32Key = /^[a-f0-9]{32}$/.test(key);
   const urlHexMatch = url.match(/(?:^|\/)([a-f0-9]{32})(?:\/|$|\?)/i);
 
-  if (isHex32Key && !url.includes(key)) {
+  if (isHex32Key && urlHexMatch && urlHexMatch[1].toLowerCase() !== key) {
     return false;
   }
-  if (urlHexMatch && urlHexMatch[1].toLowerCase() !== key) {
+  if (isHex32Key && !urlHexMatch && !url.includes(key)) {
     return false;
   }
   return true;
@@ -139,10 +144,48 @@ export function canRenderLiveWebAd(
 ): boolean {
   if (!slot || !isOnline) return false;
   if (!slot.publisherValidated || !slot.enabled) return false;
-  const hasValidScript = sanitizeSafeHttpsUrl(slot.scriptUrl) !== null;
-  const hasValidZone = isValidAdsterraZoneKey(slot.zoneKey);
-  if (!hasValidScript || !hasValidZone) return false;
-  return doesAdsterraScriptMatchKey(slot.zoneKey, slot.scriptUrl);
+  const safeUrl = sanitizeSafeHttpsUrl(slot.scriptUrl);
+  if (!safeUrl) return false;
+  const trimmedKey = String(slot.zoneKey || '').trim();
+  if (trimmedKey && !isValidAdsterraZoneKey(trimmedKey)) return false;
+  if (!trimmedKey && !extractAdsterraHexKey(safeUrl)) return false;
+  return doesAdsterraScriptMatchKey(trimmedKey, safeUrl);
+}
+
+export function buildAdsterraIframeHtml(
+  slotId: WebAdSlotId,
+  zoneKey: string,
+  scriptUrl: string
+): string | null {
+  const safeUrl = sanitizeSafeHttpsUrl(scriptUrl);
+  if (!safeUrl) return null;
+  const dims = getWebAdSlotDimensions(slotId);
+  const trimmedKey = String(zoneKey || '').trim();
+  const resolvedKey =
+    (trimmedKey && isValidAdsterraZoneKey(trimmedKey) ? trimmedKey : '') ||
+    extractAdsterraHexKey(safeUrl);
+  if (!resolvedKey) return null;
+
+  const atOptionsPayload = JSON.stringify({
+    key: resolvedKey,
+    format: 'iframe',
+    height: dims.height,
+    width: dims.width,
+    params: {},
+  }).replace(/</g, '\\u003c');
+
+  const serializedUrl = JSON.stringify(safeUrl).replace(/</g, '\\u003c');
+
+  return [
+    '<!doctype html>',
+    '<html lang="fr"><head><meta charset="utf-8">',
+    '<meta name="color-scheme" content="dark">',
+    '<style>:root{color-scheme:dark;}html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;color-scheme:dark;overflow:hidden;display:flex;align-items:center;justify-content:center;}</style>',
+    '</head><body>',
+    `<script type="text/javascript">var atOptions = ${atOptionsPayload};</script>`,
+    `<script type="text/javascript" src=${serializedUrl}></script>`,
+    '</body></html>',
+  ].join('');
 }
 
 export function validateWebAdSlotDraft(

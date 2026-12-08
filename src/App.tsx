@@ -850,6 +850,13 @@ export default function App() {
               </div>
             </section>
 
+            {/* Emplacement bannière page d'accueil (320×50 — visible dès l'ouverture) */}
+            <WebAdBannerSlot
+              slotId="home_banner"
+              slotConfig={webAdSlots.home_banner}
+              isOnline={isOnline}
+            />
+
             {matchesLoading && matches.length === 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {[1, 2, 3, 4].map((n) => (
@@ -936,16 +943,9 @@ export default function App() {
               </div>
             )}
 
-            {/* Emplacement bannière page d'accueil (Adsterra — vide avant validation éditeur) */}
-            <WebAdBannerSlot
-              slotId="home_banner"
-              slotConfig={webAdSlots.home_banner}
-              isOnline={isOnline}
-            />
-
-            {/* Actualités récentes sur l'accueil avec emplacement publicitaire entre les actualités */}
-            {news.length > 0 && (() => {
-              const { top, bottom, hasInlineSlot } = splitNewsForInlineAdSlot(news.slice(0, 6));
+            {/* Actualités récentes sur l'accueil avec emplacement publicitaire entre les actualités (toujours rendu) */}
+            {(() => {
+              const { top, bottom } = splitNewsForInlineAdSlot(news.slice(0, 6));
               return (
                 <section className="space-y-4 pt-4 border-t border-white/8">
                   <div className="flex items-center justify-between">
@@ -955,19 +955,25 @@ export default function App() {
                     </h2>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {top.map((art) => (
-                      <NewsCard key={art.id} article={art} />
-                    ))}
-                  </div>
+                  {top.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {top.map((art) => (
+                        <NewsCard key={art.id} article={art} />
+                      ))}
+                    </div>
+                  ) : newsLoading ? (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {[1, 2, 3].map((n) => (
+                        <div key={`news-skel-${n}`} className="h-44 rounded-2xl bg-[#12121A] border border-white/6 animate-pulse" />
+                      ))}
+                    </div>
+                  ) : null}
 
-                  {hasInlineSlot && (
-                    <WebAdBannerSlot
-                      slotId="news_inline"
-                      slotConfig={webAdSlots.news_inline}
-                      isOnline={isOnline}
-                    />
-                  )}
+                  <WebAdBannerSlot
+                    slotId="news_inline"
+                    slotConfig={webAdSlots.news_inline}
+                    isOnline={isOnline}
+                  />
 
                   {bottom.length > 0 && (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

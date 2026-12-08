@@ -1,9 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useMemo } from 'react';
 import {
+  buildAdsterraIframeHtml,
   canRenderLiveWebAd,
-  doesAdsterraScriptMatchKey,
   getWebAdSlotDimensions,
-  sanitizeSafeHttpsUrl,
   type WebAdSlotConfig,
   type WebAdSlotId,
 } from '../lib/ads';
@@ -17,9 +16,10 @@ interface WebAdBannerSlotProps {
 
 /**
  * Emplacement publicitaire Web compatible Adsterra.
- * IMPORTANT : Tant que le compte éditeur n'est pas validé et les codes officiels
- * enregistrés dans l'administration, aucun script tiers ni fausse publicité n'est chargé.
- * L'emplacement reste un conteneur vide réservé.
+ * - Si l'emplacement n'est pas validé/activé (ou hors ligne), aucun script tiers n'est chargé
+ *   et l'espace réservé reste visible aux dimensions exactes (320×50 ou 468×60).
+ * - Si validé + activé + en ligne, charge le tag officiel Adsterra dans un <iframe> srcDoc isolé
+ *   avec `atOptions` dédié afin que document.write et les deux bannières coexistent proprement.
  */
 export const WebAdBannerSlot: React.FC<WebAdBannerSlotProps> = ({
   slotId,
@@ -27,53 +27,28 @@ export const WebAdBannerSlot: React.FC<WebAdBannerSlotProps> = ({
   isOnline,
   className = '',
 }) => {
-  const scriptMountRef = useRef<HTMLDivElement | null>(null);
   const canRenderLive = canRenderLiveWebAd(slotConfig, isOnline);
-  const safeScriptUrl = sanitizeSafeHttpsUrl(slotConfig.scriptUrl);
-  const scriptMatchesKey = doesAdsterraScriptMatchKey(slotConfig.zoneKey, slotConfig.scriptUrl);
   const dims = getWebAdSlotDimensions(slotId);
 
-  useEffect(() => {
-    const container = scriptMountRef.current;
-    if (!container) return;
-
-    while (container.firstChild) {
-      container.removeChild(container.firstChild);
-    }
-
-    if (!canRenderLive || !safeScriptUrl || !scriptMatchesKey) {
-      return;
-    }
-
-    const scriptEl = document.createElement('script');
-    scriptEl.async = true;
-    scriptEl.type = 'text/javascript';
-    scriptEl.src = safeScriptUrl;
-    if (slotConfig.zoneKey) {
-      scriptEl.setAttribute('data-zone-key', slotConfig.zoneKey);
-      scriptEl.setAttribute('data-slot-id', slotId);
-      scriptEl.setAttribute('data-format', `${dims.width}x${dims.height}`);
-    }
-    container.appendChild(scriptEl);
-
-    return () => {
-      while (container.firstChild) {
-        container.removeChild(container.firstChild);
-      }
-    };
-  }, [canRenderLive, safeScriptUrl, scriptMatchesKey, slotConfig.zoneKey, slotId, dims.width, dims.height]);
+  const iframeHtml = useMemo(() => {
+    if (!canRenderLive) return null;
+    return buildAdsterraIframeHtml(slotId, slotConfig.zoneKey, slotConfig.scriptUrl);
+  }, [canRenderLive, slotId, slotConfig.zoneKey, slotConfig.scriptUrl]);
 
   const ariaTitle =
     slotId === 'home_banner'
       ? "Emplacement bannière publicitaire page d'accueil"
       : 'Emplacement bannière publicitaire entre les actualités';
 
-  const frameConstraintClass =
+  const exactFrameClass =
     slotId === 'home_banner'
-      ? 'w-full max-w-[320px] min-h-[50px]'
-      : 'w-full max-w-[468px] min-h-[60px]';
+      ? 'w-[320px] h-[50px] max-w-full'
+      : 'w-[468px] h-[60px] max-w-full';
 
-  if (canRenderLive && safeScriptUrl && scriptMatchesKey) {
+  if (canRenderLive && iframeHtml) {
+    const exactWidthClass =
+      slotId === 'home_banner' ? 'w-[320px] h-[50px]' : 'w-[468px] h-[60px]';
+
     return (
       <section
         aria-label={ariaTitle}
@@ -81,15 +56,33 @@ export const WebAdBannerSlot: React.FC<WebAdBannerSlotProps> = ({
         data-ad-network={slotConfig.network}
         data-ad-format={`${dims.width}x${dims.height}`}
         data-ad-status="active"
-        className={`w-full rounded-2xl bg-[#0E0E15] border border-white/8 px-3 py-2 flex flex-col items-center justify-center overflow-hidden ${className}`}
+        className={`w-full flex flex-col items-center justify-center ${className}`}
       >
         <div
-          key={`${slotId}-${safeScriptUrl}-${slotConfig.zoneKey}`}
-          ref={scriptMountRef}
-          className={`${frameConstraintClass} flex items-center justify-center overflow-hidden`}
+          className={`relative ${exactFrameClass} rounded-xl bg-[#12121C] border border-white/15 overflow-hidden flex items-center justify-center shadow-sm`}
           data-adsterra-zone={slotConfig.zoneKey || undefined}
           data-adsterra-format={`${dims.width}x${dims.height}`}
-        />
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute inset-0 flex items-center justify-center px-2 text-[10px] text-zinc-400 text-center"
+          >
+            Espace publicitaire · Régie web ({dims.width} × {dims.height})
+          </span>
+          <div className="relative z-10 w-full h-full overflow-x-auto overflow-y-hidden no-scrollbar">
+            <iframe
+              key={`${slotId}-${slotConfig.zoneKey}-${slotConfig.scriptUrl}`}
+              title={ariaTitle}
+              srcDoc={iframeHtml}
+              width={dims.width}
+              height={dims.height}
+              loading="eager"
+              sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"
+              referrerPolicy="no-referrer-when-downgrade"
+              className={`block mx-auto ${exactWidthClass} border-0 bg-transparent`}
+            />
+          </div>
+        </div>
       </section>
     );
   }
@@ -101,13 +94,17 @@ export const WebAdBannerSlot: React.FC<WebAdBannerSlotProps> = ({
       data-ad-network={slotConfig.network}
       data-ad-format={`${dims.width}x${dims.height}`}
       data-ad-status="empty-awaiting-validation"
-      className={`w-full rounded-2xl bg-[#0D0D14]/60 border border-dashed border-white/10 px-4 py-3 flex items-center justify-center ${
-        slotId === 'home_banner' ? 'min-h-[58px]' : 'min-h-[68px]'
-      } ${className}`}
+      className={`w-full flex flex-col items-center justify-center ${className}`}
     >
-      <span className="text-[11px] text-zinc-500 text-center">
-        Emplacement publicitaire réservé · Régie web ({slotConfig.formatLabel})
-      </span>
+      <div
+        className={`${exactFrameClass} rounded-xl bg-[#12121C] border border-dashed border-emerald-500/35 px-3 flex items-center justify-center`}
+      >
+        <span className="text-[11px] text-zinc-300 text-center truncate">
+          {!isOnline && slotConfig.publisherValidated && slotConfig.enabled
+            ? `Espace publicitaire (${dims.width} × ${dims.height}) · Hors ligne`
+            : `Emplacement publicitaire réservé · ${slotConfig.formatLabel}`}
+        </span>
+      </div>
     </section>
   );
 };
