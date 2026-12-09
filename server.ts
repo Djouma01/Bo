@@ -179,7 +179,7 @@ async function fetchApiFootballMaliMatches(dateYmd: string): Promise<MatchItem[]
   try {
     const { data } = await fetchJsonWithCache<any>(
       `af-mali-${dateYmd}`,
-      `https://v3.football.api-sports.io/fixtures?league=400&season=${dateYmd.slice(0, 4)}&date=${dateYmd}`,
+      `https://v3.football.api-sports.io/fixtures?league=598&season=${dateYmd.slice(0, 4)}&date=${dateYmd}`,
       120_000,
       { 'x-apisports-key': key }
     );
