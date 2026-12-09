@@ -10,6 +10,7 @@ import {
   type MatchStatus,
   type NewsArticle,
   type PlayerProfileInfo,
+  type StandingRow,
 } from './src/lib/football.ts';
 import {
   COMPETITION_CATALOG,
@@ -773,6 +774,55 @@ async function startServer() {
       } catch (err: any) {
         res.status(err?.status || 502).json({
           error: err?.message || 'Classement Sportradar temporairement indisponible.',
+        });
+        return;
+      }
+    }
+
+    if (competition === 'mli.1') {
+      const key = process.env.API_FOOTBALL_KEY;
+      if (!key) {
+        res.status(503).json({ error: 'API_FOOTBALL_KEY absente du serveur Render.' });
+        return;
+      }
+      try {
+        const season = new Date().getUTCFullYear();
+        const { data, stale } = await fetchJsonWithCache<any>(
+          `af-mali-standings-${season}`,
+          `https://v3.football.api-sports.io/standings?league=598&season=${season}`,
+          30 * 60_000,
+          { 'x-apisports-key': key }
+        );
+        if (data?.errors && Object.keys(data.errors).length) {
+          throw new Error(JSON.stringify(data.errors));
+        }
+        const league = data?.response?.[0]?.league;
+        const rawTables = Array.isArray(league?.standings) ? league.standings : [];
+        const tables = rawTables.map((group: any[], index: number) => ({
+          groupName: rawTables.length > 1
+            ? String(group?.[0]?.group || `Groupe ${index + 1}`)
+            : 'Classement',
+          rows: group.map((item: any, idx: number): StandingRow => ({
+            rank: Number(item.rank ?? idx + 1),
+            teamId: String(item.team?.id ?? idx),
+            teamName: String(item.team?.name ?? 'Club'),
+            teamLogo: String(item.team?.logo ?? ''),
+            played: Number(item.all?.played ?? 0),
+            wins: Number(item.all?.win ?? 0),
+            draws: Number(item.all?.draw ?? 0),
+            losses: Number(item.all?.lose ?? 0),
+            goalsFor: Number(item.all?.goals?.for ?? 0),
+            goalsAgainst: Number(item.all?.goals?.against ?? 0),
+            goalDifference: Number(item.goalsDiff ?? 0),
+            points: Number(item.points ?? 0),
+            note: item.description ? String(item.description) : undefined,
+          })),
+        }));
+        res.json({ season: String(league?.season ?? season), tables, stale });
+        return;
+      } catch (err: any) {
+        res.status(err?.status || 502).json({
+          error: err?.message || 'Classement du Mali temporairement indisponible.',
         });
         return;
       }
