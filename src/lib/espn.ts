@@ -93,7 +93,7 @@ export const COMPETITION_CATALOG: CompetitionCatalogDef[] = [
   { id: 'caf.champions', name: 'Ligue des champions CAF', shortName: 'LDC CAF', country: 'Afrique', region: 'africa', category: 'africa', divisionLevel: 1, divisionLabel: 'Compétition continentale', hasStandings: true, apiFootballLeagueId: 12 },
   { id: 'caf.nations', name: "Coupe d'Afrique des Nations", shortName: 'CAN', country: 'Afrique', region: 'africa', category: 'africa', divisionLevel: 2, divisionLabel: 'Sélections africaines', hasStandings: true, apiFootballLeagueId: 6 },
   { id: 'fifa.world', name: 'Coupe du monde FIFA', shortName: 'Coupe du monde', country: 'International', region: 'international', category: 'international', divisionLevel: 1, divisionLabel: 'Mondial', hasStandings: true, apiFootballLeagueId: 1 },
-  { id: 'mli.1', name: 'Championnat du Mali (Ligue 1)', shortName: 'Ligue 1 Mali', country: 'Mali', region: 'africa', category: 'africa', divisionLevel: 1, divisionLabel: '1re division', hasStandings: true, requiresApiFootball: true, apiFootballLeagueId: 400 },
+  { id: 'mli.1', name: 'Championnat du Mali (Ligue 1)', shortName: 'Ligue 1 Mali', country: 'Mali', region: 'africa', category: 'africa', divisionLevel: 1, divisionLabel: '1re division', hasStandings: true, requiresApiFootball: true, apiFootballLeagueId: 598 },
 ];
 
 export function mapEspnStatus(statusObj: any): {
