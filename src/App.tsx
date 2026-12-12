@@ -799,19 +799,6 @@ export default function App() {
           )}
         </nav>
 
-        {/* Barre de synchronisation temps réel (séparation 1s vs donnée réelle) */}
-        <LiveSyncBar
-          connectionState={connectionState}
-          displayClockText={displayClockText}
-          lastRealUpdateIso={lastRealUpdateIso}
-          hasFreshUpdate={hasFreshUpdate}
-          providerName={providerName}
-          sportradarConfigured={sportradarConfigured}
-          firestoreConnected={firestoreConnected}
-          stale={matchesStale}
-          isRefreshing={matchesLoading}
-          onManualRefresh={() => fetchMatches(false)}
-        />
 
         {/* 1. ACCUEIL */}
         {activeTab === 'home' && (
