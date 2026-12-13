@@ -44,6 +44,12 @@ import {
   type PlayerProfileInfo,
   type TeamRef,
 } from './lib/football';
+import {
+  getSectionFromPath,
+  getPathFromSection,
+  updateSeoMetadata,
+  type SeoSection,
+} from './lib/seo';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useOnlineStatus, usePWAInstall } from './hooks/usePWAInstall';
 import { MatchCard } from './components/MatchCard';
@@ -132,7 +138,26 @@ export type NavSection =
   | 'notifications';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<NavSection>('home');
+  const [activeTab, setActiveTab] = useState<NavSection>(() =>
+    getSectionFromPath(window.location.pathname) as NavSection
+  );
+
+  useEffect(() => {
+    updateSeoMetadata(activeTab as SeoSection);
+  }, [activeTab]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const section = getSectionFromPath(window.location.pathname) as NavSection;
+      setActiveTab(section);
+      if (section !== 'competitions') {
+        setSelectedStandingComp(null);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
   const [showMobileMenuSheet, setShowMobileMenuSheet] = useState<boolean>(false);
   const [selectedDate, setSelectedDate] = useState<string>(() => toYmdDate(new Date()));
   const [selectedCompetitionFilter, setSelectedCompetitionFilter] = useState<string>('all');
@@ -636,6 +661,12 @@ export default function App() {
   const handleNavChange = (tab: NavSection) => {
     setShowMobileMenuSheet(false);
     setActiveTab(tab);
+
+    const nextPath = getPathFromSection(tab);
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({ section: tab }, '', nextPath);
+    }
+
     if (tab !== 'competitions') {
       setSelectedStandingComp(null);
     }
